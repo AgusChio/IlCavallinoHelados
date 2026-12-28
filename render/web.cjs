@@ -19,7 +19,7 @@ function encoder(p) {
   const ff = spawn(FF,['-loglevel','error','-f','rawvideo','-pix_fmt','rgba','-s',`${W}x${H}`,'-r',String(fps),'-i','pipe:0',
     '-filter_complex','[0:v]split[a][b];[a]scale=out_color_matrix=bt709:out_range=tv,format=yuv420p[hd];[b]scale=1280:720:flags=lanczos:out_color_matrix=bt709:out_range=tv,format=yuv420p[tv]',
     '-map','[hd]',...comun,'-profile:v','high','-level','4.0','-crf','21','-bf','2','-refs','3','-maxrate','4.5M','-bufsize','4.5M','-y',`${pub}/video-${p.url}.mp4`,
-    '-map','[tv]',...comun,'-profile:v','main','-level','3.1','-crf','19','-bf','0','-refs','1','-x264-params','weightp=0:slices=4','-maxrate','3.5M','-bufsize','3.5M','-y',`${pub}/video-${p.url}-tv.mp4`],{stdio:['pipe','inherit','inherit']})
+    '-map','[tv]',...comun,'-profile:v','high','-level','4.0','-crf','19','-bf','2','-refs','2','-maxrate','3.5M','-bufsize','3.5M','-y',`${pub}/video-${p.url}-tv.mp4`],{stdio:['pipe','inherit','inherit']})
   const done = once(ff,'close')
   return {
     write: async b => { if(!ff.stdin.write(b)) await once(ff.stdin,'drain') },
