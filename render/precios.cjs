@@ -13,6 +13,8 @@ process.chdir(__dirname)
 const W = 1920, H = 1080, fps = 60, P = 2.6, RUN = 3.5
 const gold = [178,74,12], white = [42,18,7] // Accent and text.
 const crema = '#fff4de', reposo = '#ffdf9e', oscuro = '#2f1408'
+const bebidas = require('./bebidas.json')
+if(!fs.existsSync('piezas/bebidas/mocca-77.webp')) throw new Error('Faltan las bebidas: node envases.cjs --bebidas')
 const PA = ['pantallas-animadas','../pantallas-animadas'].find(d=>fs.existsSync(d+'/turn'))
 if(!PA) throw new Error('Falta la carpeta pantallas-animadas (ver el comentario del principio)')
 const {DATA,OFI,exact,gallop} = vm.runInNewContext(['data','logo','rig','horse'].map(n=>fs.readFileSync(`${PA}/${n}.js`,'utf8')).join('\n')+';({DATA,OFI,exact,gallop})',{Path2D,Math})
@@ -32,9 +34,9 @@ const cafe = ['grano','choco2','grano2','grano2','grano','choco']
 const cono = (k,...s) => ({key:'cono',k,scoops:s})
 const lista = [
   {x:56, w:490, y:0, titulo:'PROMOS', items:[
-    ['Kilo + 1/4 Kilo','','35.000',{partes:[{key:'kilo',x:1590,w:390,scoops:kilo},{key:'cuarto',x:1325,w:235,scoops:cuarto}],sueltos:helado}],
-    ['2 kg de Helado','','40.000',{partes:[{key:'kilo',x:1625,w:310,scoops:kilo2,y:-25},{key:'kilo',x:1375,w:310,scoops:kilo}],sueltos:helado}],
-    ['2 potes de 1/4 kg','20% OFF','16.000',{partes:[{key:'cuarto',x:1602,w:268,scoops:[['frutilla*',-82,-6,.62],['chocolate',84,14,.62]],y:-25},{key:'cuarto',x:1345,w:288,scoops:[['ddl*',-82,-6,.62],['americana',84,14,.62]]}],sueltos:['choco','crema','frutilla','frutilla2','choco2','crema2']}]]},
+    ['Kilo + 1/4 Kilo','','35.000',{partes:[{key:'kilo',x:1590,w:400,scoops:kilo},{key:'cuarto',x:1318,w:245,scoops:cuarto}],sueltos:helado}],
+    ['2 kg de Helado','','40.000',{partes:[{key:'kilo',x:1625,w:335,scoops:kilo2,y:-25},{key:'kilo',x:1355,w:335,scoops:kilo}],sueltos:helado}],
+    ['2 potes de 1/4 kg','20% OFF','16.000',{partes:[{key:'cuarto',x:1625,w:310,scoops:[['frutilla*',-82,-6,.62],['chocolate',84,14,.62]],y:-25},{key:'cuarto',x:1330,w:325,scoops:[['ddl*',-82,-6,.62],['americana',84,14,.62]]}],sueltos:['choco','crema','frutilla','frutilla2','choco2','crema2']}]]},
   {x:592, w:560, y:0, titulo:'HELADOS POR PESO', items:[
     ['Kilo de helado','','28.000',{partes:[{key:'kilo',w:490,scoops:kilo}],sueltos:helado}],
     ['1/2 Kilo','','17.000',{partes:[{key:'medio',w:450,scoops:[['cayote*',0,-96,.56],['chocolate',-108,4,.56],['frutilla',108,12,.56]]}],sueltos:['choco2','frutilla2','oblea','crema','frutilla','choco']}],
@@ -47,12 +49,12 @@ const lista = [
     ['Cucurucho sin TACC','1 bocha','6.500',{partes:[cono(2.4,'pistacho*')],sueltos:['crema','crema2','choco2','crema2','choco','crema'],tacc:1}],
     ['Cucurucho sin TACC','2 bochas','8.500',{partes:[cono(1.7,'cielo','granizado*')],sueltos:['crema','choco','choco2','crema2','choco2','crema'],tacc:1}]]},
   {x:56, w:490, y:1, titulo:'BEBIDAS Y CAFETERÍA', items:[
-    ['Smoothie','','7.000',{partes:[{key:'smoothie',h:860}],sueltos:['naranja','naranja2','naranja','naranja2','naranja','naranja2']}],
-    ['Milkshake','','9.000',{partes:[{key:'milkshake',h:900}],sueltos:['frutilla','cereza','frutilla2','frutilla2','cereza','frutilla']}],
-    ['Lágrima','','5.000',{partes:[{key:'lagrima',w:600,y:-170}],sueltos:cafe,vapor:1}],
-    ['Espresso','','4.000',{partes:[{key:'espresso',w:560,y:-190}],sueltos:cafe,vapor:1}],
-    ['Latte','','5.000',{partes:[{key:'latte',h:760}],sueltos:cafe,vapor:1}],
-    ['Mocca','','5.000',{partes:[{key:'mocca',h:840}],sueltos:['choco','grano','choco2','grano2','choco2','choco']}]]}]
+    ['Smoothie','','7.000',{partes:[{key:'smoothie'}],sueltos:['naranja','naranja2','naranja','naranja2','naranja','naranja2']}],
+    ['Milkshake','','9.000',{partes:[{key:'milkshake'}],sueltos:['frutilla','cereza','frutilla2','frutilla2','cereza','frutilla']}],
+    ['Lágrima','','5.000',{partes:[{key:'lagrima'}],sueltos:cafe,vapor:1}],
+    ['Espresso','','4.000',{partes:[{key:'espresso'}],sueltos:cafe,vapor:1}],
+    ['Latte','','5.000',{partes:[{key:'latte'}],sueltos:cafe,vapor:1}],
+    ['Mocca','','5.000',{partes:[{key:'mocca'}],sueltos:['choco','grano','choco2','grano2','choco2','choco']}]]}]
 const pastel = {'promo-kilo-cuarto':'#ffd0da','promo-2kg':'#c9ecdf','promo-2-cuartos':'#ffdcb0',kilo:'#fde3a8',medio:'#cfdcf8',cuarto:'#f9cadb','vasito-plastico':'#c4e8ee',vasito:'#ffd6bd','cucurucho-1':'#dccff5','cucurucho-2':'#c9ecd8','sin-tacc-1':'#fbd0e0','sin-tacc-2':'#ffe3ad',
   smoothie:'#c3e6f3',milkshake:'#cdeccf',lagrima:'#fbd0d8',espresso:'#fde0b0',latte:'#cfdcf8',mocca:'#c9ecdf'}
 const items = lista.flatMap((s,si)=>s.items.map((it,j)=>({color:pastel[pantallas[0].columnas.flatMap(c=>c.items)[lista.slice(0,si).reduce((n,q)=>n+q.items.length,0)+j].id],name:it[0],sub:it[1],price:'$ '+it[2],...it[3],s,j,si})))
@@ -64,9 +66,9 @@ const liquido = {smoothie:'#ff9a2e',milkshake:'#f6a3b0',lagrima:'#c48a4e',espres
 const sabores = [[2,3],[0,1]].map((g,p)=>g.flatMap(k=>DATA[k].flavors).map((q,i)=>({...q,color:colores[p][i]})))
 sabores.forEach((l,p)=>pantallas[p+1].columnas.flatMap(c=>c.items).forEach((it,i)=>{ if(it.nombre!==l[i].name) throw new Error(`${it.nombre}: no coincide con ${l[i].name}`) }))
 // Edge of the coloured side and centre of the product on each screen.
-const escena = l => l===items ? {borde:1240,x:1545,y:430,izq:.72} : l===sabores[0] ? {borde:1205,x:1560,y:430,izq:.93} : {borde:1276,x:1590,y:430,izq:.8}
+const escena = l => l===items ? {borde:1240,x:CENTRO,y:430,izq:.72,der:.76} : l===sabores[0] ? {borde:1205,x:1560,y:430,izq:.93} : {borde:1276,x:1590,y:430,izq:.8}
+const CENTRO = 1580, MEDIO = 480 // Middle of the coloured side, and height at which products are centred, above the logo.
 const LEN = items.length*P+RUN
-for(const it of items) for(const p of it.partes) p.x ??= 1545
 
 let clean = false // Without texts, for the web version.
 const canvas = createCanvas(W,H), c = canvas.getContext('2d')
@@ -126,12 +128,13 @@ async function load() {
     g.fillStyle = q; g.fillRect(0,0,900,900)
   })
   img.cono = trim(img.conoCaja)
-  for(const f of fs.readdirSync('piezas/3d').filter(f=>f!=='hoja.png' && !/^i-|-frente/.test(f))) img[f.slice(0,-4)] = trim(await loadImage('piezas/3d/'+f))
+  for(const f of fs.readdirSync('piezas/3d').filter(f=>f!=='hoja.png' && !/^i-|-frente/.test(f) && !bebidas[f.slice(0,-4)])) img[f.slice(0,-4)] = trim(await loadImage('piezas/3d/'+f))
   for(const n of ['kilo','medio','cuarto','vasito','plastico']) { // The front layer shares the crop of the whole piece.
     const [x0,y0,x1,y1] = img[n].box, o = createCanvas(x1-x0,y1-y0)
     o.getContext('2d').drawImage(await loadImage(`piezas/3d/${n}-frente.png`),-x0,-y0)
     img[n+'-frente'] = o
   }
+  for(const it of items) acomodar(it)
 }
 
 // Cream on the left, pastel with slow sun rays behind the product. Each colour grows from the centre.
@@ -177,7 +180,7 @@ function salpica(x0,y0,v,n,col,min,count=26,size=1) {
   if(v<=0 || v>=.9) return
   for(let k=0;k<count;k++) {
     const a = -Math.PI*(.02+.96*azar(k+n*40)), sp = 520+760*azar(k+n*40+7), fy = Math.sin(a)*sp
-    const x = x0+Math.cos(a)*(240*size+sp*v), y = y0+fy*v*1.05+1035*v*v, R = (5+15*azar(k+n*40+3))*(1-ease((v-.5)/.4))
+    const x = x0+Math.cos(a)*(240*size+sp*v), y = y0+fy*v*1.05+1035*v*v, R = (5+15*azar(k+n*40+3))*(1-ease((v-.5)/.4))*Math.min(1,v/.1)
     if(x<min || R<=0) continue
     c.fillStyle = col; c.beginPath(); c.ellipse(x,y,R*1.25,R*.85,Math.atan2(fy+2300*v,Math.cos(a)*sp),0,tau); c.fill()
     c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.arc(x-R*.3,y-R*.3,R*.25,0,tau); c.fill()
@@ -186,18 +189,38 @@ function salpica(x0,y0,v,n,col,min,count=26,size=1) {
 const balanceo = (e,time) => { c.translate(e.x,e.y+640); c.rotate(.012*Math.sin(time*tau*20/45)); c.translate(-e.x,-e.y-640) }
 
 // Position of the vessel: `y` is the ground, `rim` the centre of the opening.
-const ground = 1012
 function geometry(p) {
-  if(p.key==='cono') return {x:p.x,w:168*p.k,rim:p.k>2 ? 470 : 660,k:p.k}
-  const im = img[p.key], w = p.w ?? p.h*im.width/im.height, h = w*im.height/im.width
-  return {x:p.x,w,h,y:ground+(p.y||0),rim:ground+(p.y||0)-h+w*.5*Math.sin(9*Math.PI/180)}
+  const b = bebidas[p.key]
+  if(b) return {x:CENTRO,w:2*b.ancho*b.k,y:b.B-(b.base||0)*b.k,rim:b.B-b.alto*b.k*Math.cos(b.a*Math.PI/180),r:b.r*b.k}
+  if(p.key==='cono') return {x:CENTRO,w:168*p.k,rim:p.k>2 ? 470 : 660,k:p.k}
+  const im = img[p.key], h = p.w*im.height/im.width
+  return {x:p.x,w:p.w,h,y:p.y,rim:p.y-h+p.w*.5*Math.sin(9*Math.PI/180)}
+}
+// Centres the whole group, scoops included. `y` in the list only sets one vessel back from the other.
+function acomodar(it) {
+  const v = it.partes.filter(p=>p.scoops && p.key!=='cono')
+  if(!v.length) return
+  for(const p of v) { p.x ??= 0; p.y ??= 0 }
+  const caja = v.map(p=>{ const g = geometry(p), k = g.w/490, alto = Math.min(...p.scoops.map(([,,y,w])=>g.rim+(y+44)*k-w*g.w*.94*.87/.83*.93)); return [g.x-g.w/2,g.x+g.w/2,alto,g.y] })
+  const [x0,x1,y0,y1] = [Math.min,Math.max,Math.min,Math.max].map((f,i)=>f(...caja.map(q=>q[i])))
+  const dx = CENTRO-(x0+x1)/2, dy = Math.min(MEDIO-(y0+y1)/2,795-y1)
+  for(const p of v) { p.x += dx; p.y += dy }
+}
+const cuadros = new Map()
+async function servir(key,t) {
+  const id = `${key}-${String(Math.min(77,Math.round(t*30))).padStart(2,'0')}`
+  if(!cuadros.has(id)) { if(cuadros.size>5) cuadros.delete(cuadros.keys().next().value); cuadros.set(id,await loadImage(`piezas/bebidas/${id}.webp`)) }
+  return cuadros.get(id)
 }
 function part(p,n,t,step,prev,next) {
   let g = geometry(p)
   const out = sale(t,step), same = q => q?.key==='cono' && p.key==='cono', im = img[p.key]
-  if(!p.scoops) { // The drink itself falls.
-    sombra(g,ease(t/HIT)*(1-out))
-    if(out<1) { c.save(); vuelo(g.x,g.y,t,out); c.drawImage(im,-g.w/2,-g.h,g.w,g.h); c.restore() }
+  if(!p.scoops) { // The empty vessel comes up, is filled while it turns, and leaves whole.
+    sombra(g,ease(t/.36)*(1-out))
+    if(out>=1) return
+    c.save()
+    if(out>0) vuelo(g.x,g.y,9,out); else c.translate(g.x,g.y+(1-back(t/.36))*1000)
+    c.drawImage(p.cuadro,-380,-g.y); c.restore()
     return
   }
   if(same(prev) && t<.35) { const o = geometry(prev), k = ease(t/.35); g = {x:g.x,w:mix(o.w,g.w,k),rim:mix(o.rim,g.rim,k),k:mix(o.k,g.k,k)} }
@@ -233,17 +256,17 @@ function sombra(g,a) {
 }
 function salpicaduras(p,n,t,e) {
   const g = geometry(p)
-  if(!p.scoops) return salpica(g.x,g.y-g.h*.3,t-HIT,n,liquido[p.key],e.x-330,26,g.w/520)
+  if(!p.scoops) return salpica(g.x,g.rim,t-.98,n,liquido[p.key],e.x-330,22,g.r/260)
   p.scoops.forEach((q,j)=>salpica(g.x,g.rim+(p.key==='cono' ? 130-j*200 : 0),t-HIT-j*.07,n+j*3,color[numero(q)],e.x-330,p.scoops.length>1 ? 12 : 26,g.w/(p.key==='cono' ? 403 : 490)))
 }
 const numero = q => turno[(Array.isArray(q) ? q[0] : q).replace('*','')]
 
 function steam(it,t,left) {
-  const p = it.partes[0], g = geometry(p), a = ease((t-.75)/.5)*ease((left-.45)/.3), top = g.y-g.h+(p.key==='latte' ? 40 : 70)
+  const p = it.partes[0], g = geometry(p), a = ease((t-.95)/.5)*ease((left-.45)/.3), top = g.rim
   if(a<=0) return
   c.save(); c.filter = 'blur(13px)'; c.lineCap = 'round'
   for(let k=0;k<3;k++) for(let s=0;s<9;s++) {
-    const v = s/9, y = q => top-q*230, x = q => g.x-(p.key==='latte' ? 0 : 35)+(k-1)*62+Math.sin(q*5+t*2.1+k*2)*26*q
+    const v = s/9, y = q => top-q*230, x = q => g.x+(k-1)*62+Math.sin(q*5+t*2.1+k*2)*26*q
     c.strokeStyle = `rgba(255,255,255,${a*.6*Math.sin(Math.PI*(v+.05))})`; c.lineWidth = 15+16*v
     c.beginPath(); c.moveTo(x(v),y(v)); c.lineTo(x(v+.12),y(v+.12)); c.stroke()
   }
@@ -312,9 +335,9 @@ function alrededor(it,n,t,step,e,front) {
   const Z = U/300, out = sale(t,step)**2.4
   for(let k=0;k<7;k++) {
     const u = out3((t-HIT+.04-k*.018)/.7), m = n*7+k
-    if((k%3===2)!==front || t<HIT-.04 || u<=0) continue
+    if((k===5 && it.partes?.[0].key in {lagrima:1,espresso:1}) || (k%3===2)!==front || t<HIT-.04 || u<=0) continue
     const a = [-2.62,-.46,-3.25,0,-1.98,.46,2.75][k]+(azar(n*9+k)-.5)*.22, R = [455,440,470,452,440,430,440][k]*Z, left = Math.cos(a)<0
-    const x = Math.cos(a)*R*(left ? e.izq<.9 && (k===2||k===6) ? .66 : e.izq : 1)*u+14*Math.sin(t*1.7+m)
+    const x = Math.cos(a)*R*(left ? e.izq<.9 && (k===2||k===6) ? .66 : e.izq : e.der||1)*u+14*Math.sin(t*1.7+m)
     const y = Math.sin(a)*R*.86*u-90*Math.sin(Math.PI*u)*(1-u)+13*Math.cos(t*1.5+m*2)+out*1000
     const z = (front ? 1 : .78)*(.9+.25*azar(m+3))*mix(.25,1,back((t-HIT)/.6))*.5*Z, S = (front ? 520 : 440)*z
     c.save(); c.translate(e.x+x,e.y+40+y); c.rotate((azar(m)-.5)*.7+(1-u)*(k%2 ? 5 : -5)+t*.16*(k%2 ? 1 : -1)+out*1.5)
@@ -380,6 +403,7 @@ async function frame(time,list=items,step=P) {
     background(prev ? prev.color : reposo,it.color,out3((t-.2)/.75),time,len,e)
     if(prices) {
       for(const p of it.partes) if(p.scoops) p.vistas = await Promise.all(p.scoops.map(q=>giro(numero(q),vuelta(t,step))))
+      for(const p of it.partes) if(!p.scoops) p.cuadro = await servir(p.key,t)
       alrededor(it,n,t,step,e,false)
       c.save(); balanceo(e,time)
       it.partes.forEach((p,i)=>part(p,n,t,step,prev?.partes[i],next?.partes[i]))

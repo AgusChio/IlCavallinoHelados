@@ -195,27 +195,6 @@ const list = {
   cuarto:[tub(.92,1.12,1.18,{size:.64,y:.52}),480,9,1],
   vasito:[tub(.72,1.04,1.3,{size:.52,y:.47}),500,9,1],
   plastico:[ribbed,520,9,1],
-  smoothie:[()=>group(
-    lathe(wall(.6,.86,2.75),mat('#fff',{map:drink([[0,'#f0650c'],[.45,'#ff8f1f'],[.85,'#ffb54a'],[1,'#ffd48c']],900),roughness:.3,emissive:'#ff7a10',emissiveIntensity:.07})),
-    surface(.86,2.75,crema('#ffcf86','#ffb04a')),at(glass(wall(.66,.95,3.15)),0,-.08),lathe(ring(.95,3.07,.022),mat('#fff',{roughness:.05,transparent:true,opacity:.6})),
-    lathe([[0,-.09],[.66,-.09],[.67,0]],mat('#c9b9a4',{roughness:.05,transparent:true,opacity:.5})),straw(.28,2.9,2.6,-.17,'#fbf3e4','#d8242a'),at(group(citrus(.62)),-.82,3.02,.12,0,.35,.12)),290,10],
-  milkshake:[()=>group(
-    lathe(wall(.42,.88,2.3,30,.09),mat('#fff',{map:drink([[0,'#e98796'],[.6,'#f6adb6'],[1,'#fbd0d2']],500),roughness:.35})),
-    at(glass(wall(.49,.97,2.42,30,.09)),0,-.05),lathe(ring(.96,2.36,.024),mat('#fff',{roughness:.05,transparent:true,opacity:.65})),
-    lathe([[0,-.62],[.68,-.62],[.7,-.56],[.3,-.46],[.13,-.34],[.15,-.2],[.46,-.03],[.4,0]],mat('#e9ddcb',{roughness:.04,transparent:true,opacity:.62,envMapIntensity:1.8})),
-    at(cream(.93,1.2),0,2.3),at(cherry(),.02,3.6,.05),straw(.55,3.2,2.1,-.24,'#fbf3e4','#e07d8c')),245,8],
-  lagrima:[()=>cup(1.12,1.12,crema('#e2b681','#c48a4e',heart)),335,27],
-  espresso:[()=>cup(.86,.92,crema('#8d4c1b','#4a210b',(g,c)=>{ g.filter = 'blur(26px)'; g.strokeStyle = 'rgba(214,146,74,.75)'; g.lineWidth = 60; g.beginPath(); g.arc(c,c,c*.45,.4,4.2); g.stroke(); g.filter = 'none' })),440,27],
-  latte:[()=>group(
-    lathe(wall(.72,1.02,2.75),mat('#f5eee1',{roughness:.5})),
-    (()=>{ const o = lathe(wall(.835,.985,1.3),mat('#fff',{map:label(.91,1.3,{paper:'#b98450',ink:'#2a1608',size:.72}),roughness:.8})); return at(o,0,.75) })(),
-    lathe(ring(1.04,2.75,.05),mat('#fbf6ec',{roughness:.3})),surface(1,2.7,crema('#d9a566','#b87b40',heart))),350,20],
-  mocca:[()=>group(
-    lathe(wall(.62,.84,2.35),mat('#fff',{map:drink([[0,'#1f0c05'],[.2,'#2c1208'],[.3,'#6b3516'],[.62,'#93562a'],[.74,'#d9ab78'],[1,'#f3dcbc']]),roughness:.22})),
-    at(glass(wall(.68,.93,2.6)),0,-.09),lathe(ring(.93,2.51,.024),mat('#fff',{roughness:.05,transparent:true,opacity:.65})),
-    lathe([[0,-.1],[.68,-.1],[.69,0]],mat('#cbbba6',{roughness:.05,transparent:true,opacity:.55})),
-    at(cream(.9,1.05),0,2.32),at(block(2),.42,3.05,.2,.9,.5,-.7),
-    [...Array(70)].map(()=>{ const a = Math.random()*tau, v = Math.random()*.7, r = .93*Math.pow(1-v,.72); return at(new T.Mesh(new T.BoxGeometry(.09,.025,.03),mat('#3a190b')),Math.sin(a)*r,2.34+1.05*Math.pow(v,.92),Math.cos(a)*r,Math.random()*3,Math.random()*3,Math.random()*3) })),285,10],
   'i-choco':[()=>at(block(2),0,0,0,1,.4,.35),700,0], 'i-choco2':[()=>at(block(1),0,0,0,.6,-.7,-.3),800,0],
   'i-grano':[()=>at(bean(),0,0,0,-.25,.35,.6),850,0], 'i-grano2':[()=>at(bean(),0,0,0,.5,-.5,-.7),850,0],
   'i-frutilla':[()=>at(berry(),0,0,0,.35,.2,-.35),850,0], 'i-frutilla2':[()=>at(berry(),0,0,0,.5,.9,.6),850,0],
@@ -238,9 +217,130 @@ const list = {
   'i-celeste':[()=>at(cream(.6,.95,1.6,'#6cc0ee'),0,-.4,0,.3,0,.3),800,0], 'i-celeste2':[()=>at(cream(.6,.95,1.6,'#6cc0ee'),0,-.3,0,.7,0,-.5),800,0],
   'i-cereza':[()=>at(cherry(),0,-.2,0,.1,0,-.3),900,0],
 }
+// ---- Drinks: a sequence of frames each, 760x1080 px, the right side of the screen (x from 1200).
+const clamp = (x,a=0,b=1) => Math.max(a,Math.min(b,x)), ease = t => { t = clamp(t); return t*t*(3-2*t) }
+const FPS = 30, CUADROS = 78, NU = 96
+const grilla = (nu,nv,m) => { // Grid mesh whose points are recalculated on every frame.
+  const g = new T.PlaneGeometry(1,1,nu,nv), p = g.attributes.position, uv = g.attributes.uv, o = new T.Mesh(g,m)
+  o.frustumCulled = false
+  o.poner = fn => { for(let j=0;j<=nv;j++) for(let i=0;i<=nu;i++) { const [x,y,z,u,v] = fn(i/nu*tau,j/nv), k = j*(nu+1)+i; p.setXYZ(k,x,y,z); if(u!==undefined) uv.setXY(k,u,v) } p.needsUpdate = uv.needsUpdate = true; g.computeVertexNormals() }
+  return o
+}
+const pintura = (base,paso) => { // Surface texture that changes with time.
+  const w = 768, fondo = document.createElement('canvas'); fondo.width = fondo.height = w; base(fondo.getContext('2d'),w)
+  const c = document.createElement('canvas'); c.width = c.height = w
+  const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 16
+  return {tex,pintar:t=>{ const g = c.getContext('2d'); g.globalAlpha = 1; g.drawImage(fondo,0,0); paso?.(g,w/2,t); tex.needsUpdate = true }}
+}
+// Liquid with a moving level: radius(y) is the inside of the vessel.
+const liquido = (radio,alto,lado,arriba) => {
+  const pared = grilla(NU,30,lado), tapa = grilla(NU,28,mat('#fff',{map:arriba.tex,roughness:.24,clearcoat:.45})), o = group(pared,tapa)
+  o.mover = (nivel,t,olas,ondas) => {
+    o.visible = nivel>.015
+    if(!o.visible) return
+    const R1 = radio(nivel), y = (x,z) => { const d = Math.hypot(x,z); return nivel+olas*(x*Math.cos(t*15)+.6*z*Math.sin(t*15))+ondas*Math.cos(10*d/R1-t*27)*Math.exp(-2.2*d/R1) }
+    pared.poner((a,v)=>{ const b = y(Math.sin(a)*R1,Math.cos(a)*R1), h = Math.max(0,v*b), q = radio(h); return [Math.sin(a)*q,h,Math.cos(a)*q,a/tau,clamp(h/alto)] })
+    tapa.poner((a,v)=>{ const x = Math.sin(a)*R1*v, z = Math.cos(a)*R1*v; return [x,y(x,z),z,.5+Math.sin(a)*v/2,.5-Math.cos(a)*v/2] })
+    arriba.pintar(t)
+  }
+  return o
+}
+const TECHO = 7
+const chorro = (color,w,t0,t1,x=0) => { // Falls from above the screen to the surface; its end falls too.
+  const o = grilla(28,90,mat(color,{roughness:.18,clearcoat:.8}))
+  o.mover = (t,nivel) => {
+    const a = Math.max(nivel-.05,TECHO*(1-clamp((t-t0)/.15)**2)), b = t<t1 ? TECHO+1 : TECHO*(1-((t-t1)/.17)**2)
+    o.visible = t>t0 && b>a+.03
+    if(o.visible) o.poner((q,v)=>{ const y = a+(b-a)*v, k = w*(1+.2*Math.sin(y*4.6+t*34)+.09*Math.sin(y*11-t*21))*Math.sqrt(Math.min(1,(y-a)/.14+(a>nivel ? 0 : .9),(b-y)/.2+.001)); return [x+Math.sin(q)*k+.025*Math.sin(y*2+t*9),y,Math.cos(q)*k] })
+  }
+  return o
+}
+const servida = (r,h,turns,color='#fff3de') => { // Whipped cream that grows as it is piped.
+  const o = grilla(220,150,mat(color,{roughness:.48,clearcoat:.15,sheen:.4,sheenColor:new T.Color('#ffdfae')}))
+  o.crecer = q => {
+    o.visible = q>.02
+    if(o.visible) o.poner((a,w)=>{ const v = w*q, coil = v*turns*tau, layer = ((v*turns+a/tau)%1+1)%1, puff = Math.pow(Math.sin(PI*layer),.55)
+      const k = r*Math.pow(1-v,.72)*(.74+.26*puff)*(1+.055*Math.cos(9*a+coil*2.2))*Math.sqrt(q<1 ? Math.min(1,(q-v)/.09) : 1); return [Math.sin(a)*k,h*Math.pow(v,.92),Math.cos(a)*k] })
+  }
+  return o
+}
+const cae = (o,t0,giro=0) => { // Drops onto its place and bounces.
+  const y = o.position.y, rz = o.rotation.z, g = group(o)
+  g.mover = t => { const u = t-t0, q = clamp(u/.22); g.visible = u>0; o.position.y = y+4.5*(1-q*q)+(u>.22 ? .2*Math.exp(-8*(u-.22))*Math.abs(Math.sin((u-.22)*13)) : 0); o.rotation.z = rz+giro*(1-q) }
+  return g
+}
+const tono = (a,b,k) => '#'+new T.Color(a).lerp(new T.Color(b),clamp(k)).getHexString()
+const corazon = (g,c,k) => { if(k<=0) return; g.save(); g.translate(c,c*1.02); g.rotate((1-k)*1.3); g.scale(k,k); g.translate(-c,-c); g.globalAlpha = Math.min(1,k*2); heart(g,c); g.restore() }
+const vidrio = (r0,r1,h,y,bend=0) => group(at(glass(wall(r0,r1,h,30,bend)),0,y),lathe(ring(r1,y+h,.023),mat('#fff',{roughness:.05,transparent:true,opacity:.62})))
+const loza = () => mat('#fbf6ec',{roughness:.12,clearcoat:1})
+const perfil = r => t => r*(.52+.48*Math.pow(Math.sin(clamp(t)*PI/2),.75))
+const taza = (r,h) => group(
+  lathe([[0,0],[r*.5,0],[r*.52,.06],...[...Array(30)].map((_,i)=>[perfil(r)(i/29),.06+h*i/29])],loza()),lathe(ring(r-.025,h+.06,.035),loza()),
+  at(new T.Mesh(new T.TorusGeometry(h*.3,.075,24,64),loza()),r*1.02,h*.62,0),
+  at(lathe([[0,0],[r*.7,.0],[r*1.25,.08],[r*1.72,.2],[r*1.75,.24],[r*1.7,.25],[r*1.2,.13],[r*.7,.06],[0,.06]],loza()),0,-.09,0))
+const granos = (g,w) => { for(let i=0;i<700;i++) { g.fillStyle = `rgba(255,220,160,${Math.random()*.1})`; g.beginPath(); g.arc(Math.random()*w,Math.random()*w,1+Math.random()*3,0,tau); g.fill() } }
+const plano = (base,edge) => (g,w) => { crema(base,edge)(g,w) }
+const remolino = (color,ancho,vel) => (g,c,t) => { g.save(); g.translate(c,c); g.rotate(-vel*(1-Math.exp(-1.6*t))); g.filter = 'blur(14px)'; g.strokeStyle = color; g.lineCap = 'round'
+  for(let k=0;k<3;k++) { g.lineWidth = ancho*(1-k*.22); g.beginPath(); for(let i=0;i<=40;i++) { const q = i/40, a = k*tau/3+q*3.4, d = c*(.12+.72*q); g.lineTo(Math.cos(a)*d,Math.sin(a)*d) } g.stroke() } g.restore() }
+const cafe = (r,h,claro,oscuro,chorros,arte) => {
+  const sup = pintura((g,w)=>{ g.fillStyle = claro; g.fillRect(0,0,w,w) },arte), R0 = perfil(r), l = liquido(y=>R0((y-.06)/h)*.955,h,mat(oscuro,{roughness:.3}),sup)
+  return {o:group(taza(r,h),l,chorros),paso:t=>{ const n = .08+(h-.1)*ease((t-.36)/.66); l.mover(t<.38 ? 0 : n,t,.09*Math.exp(-2.4*Math.max(0,t-.9))*ease((t-.4)/.2),.03*ease((t-.38)/.1)*(1-ease((t-1)/.35))); chorros.forEach(q=>q.mover(t,n)) }}
+}
+const recetas = {
+  smoothie() {
+    const sup = pintura(plano('#ffcf86','#ffa93c'),remolino('rgba(255,240,205,.75)',44,3.2)), R0 = y => .6+.26*y/2.75
+    const l = liquido(R0,2.75,mat('#fff',{map:drink([[0,'#f0650c'],[.45,'#ff8f1f'],[.85,'#ffb54a'],[1,'#ffd48c']],900),roughness:.3,emissive:'#ff7a10',emissiveIntensity:.07}),sup), ch = chorro('#ff9a2e',.15,.22,.92)
+    const pajita = cae(straw(.28,2.9,2.6,-.17,'#fbf3e4','#d8242a'),1.0), gajo = cae(at(group(citrus(.62)),-.82,3.02,.12,0,.35,.12),1.16,2.2)
+    return {o:group(l,ch,vidrio(.66,.95,3.15,-.08),lathe([[0,-.09],[.66,-.09],[.67,0]],mat('#c9b9a4',{roughness:.05,transparent:true,opacity:.5})),pajita,gajo),
+      paso:t=>{ const n = 2.75*ease((t-.35)/.66); l.mover(n,t,.13*Math.exp(-2.2*Math.max(0,t-.9))*ease((t-.35)/.2),.04*(1-ease((t-.95)/.4))); ch.mover(t,n); pajita.mover(t); gajo.mover(t) }}
+  },
+  milkshake() {
+    const sup = pintura(plano('#fbd0d2','#f3a9b3'),remolino('rgba(255,250,245,.8)',40,3)), R0 = y => { const q = clamp(y/2.3); return .42+.46*q+.09*Math.sin(q*PI) }
+    const l = liquido(R0,2.3,mat('#fff',{map:drink([[0,'#e98796'],[.6,'#f6adb6'],[1,'#fbd0d2']],500),roughness:.35}),sup), ch = chorro('#f8b7c0',.15,.22,.8), cr = at(servida(.93,1.2,2.2),0,2.3)
+    const guinda = cae(at(cherry(),.02,3.6,.05),1.42,.6), pajita = cae(straw(.55,3.2,2.1,-.24,'#fbf3e4','#e07d8c'),1.26)
+    return {o:group(l,ch,cr,vidrio(.49,.97,2.42,-.05,.09),lathe([[0,-.62],[.68,-.62],[.7,-.56],[.3,-.46],[.13,-.34],[.15,-.2],[.46,-.03],[.4,0]],mat('#e9ddcb',{roughness:.04,transparent:true,opacity:.62,envMapIntensity:1.8})),guinda,pajita),
+      paso:t=>{ const n = 2.3*ease((t-.35)/.55); l.mover(n,t,.12*Math.exp(-2.6*Math.max(0,t-.75))*ease((t-.35)/.2),.035*(1-ease((t-.8)/.3))); ch.mover(t,n); cr.crecer(ease((t-.86)/.5)); guinda.mover(t); pajita.mover(t) }}
+  },
+  lagrima:() => cafe(1.12,1.12,'#fff2df','#e8c9a0',[chorro('#fff6ea',.1,.22,.66),chorro('#6b3a1a',.055,.62,.9)],(g,c,t)=>{ // Milk with a drop of coffee.
+    const k = ease((t-.72)/.5); g.fillStyle = tono('#fff2df','#e2b681',k); g.fillRect(0,0,2*c,2*c); g.globalAlpha = k; remolino('rgba(176,112,54,.55)',46,4)(g,c,t); g.globalAlpha = 1; corazon(g,c,ease((t-1.02)/.55)) }),
+  espresso:() => cafe(.86,.92,'#8d4c1b','#3a1a0a',[chorro('#5a2a10',.05,.22,.98,-.17),chorro('#5a2a10',.05,.24,1.0,.17)],(g,c,t)=>{ // Two spouts, as from the machine; the crema swirls.
+    g.fillStyle = tono('#3f1c0a','#9a5522',ease((t-.55)/.7)); g.fillRect(0,0,2*c,2*c); remolino('rgba(226,160,86,.85)',58,5)(g,c,t); g.filter = 'blur(10px)'; g.strokeStyle = 'rgba(74,33,11,.8)'; g.lineWidth = 34; g.beginPath(); g.arc(c,c,c*.98,0,tau); g.stroke(); g.filter = 'none' }),
+  latte() {
+    const sup = pintura((g,w)=>{ g.fillStyle = '#7a4520'; g.fillRect(0,0,w,w) },(g,c,t)=>{ g.fillStyle = tono('#6b3a1a','#d9a566',ease((t-.7)/.45)); g.fillRect(0,0,2*c,2*c); g.globalAlpha = ease((t-.7)/.3); remolino('rgba(255,240,215,.5)',44,4)(g,c,t); g.globalAlpha = 1; corazon(g,c,ease((t-1.06)/.55)) })
+    const R0 = y => .7+.3*clamp(y/2.7), l = liquido(R0,2.7,mat('#b87b40'),sup), a = chorro('#5a2a10',.1,.22,.66), b = chorro('#fff6ea',.12,.64,1.02)
+    return {o:group(l,a,b,lathe(wall(.72,1.02,2.75),mat('#f5eee1',{roughness:.5})),lathe([[0,.01],[.72,.01]],mat('#e8dccb')),at(lathe(wall(.835,.985,1.3),mat('#fff',{map:label(.91,1.3,{paper:'#b98450',ink:'#2a1608',size:.72}),roughness:.8})),0,.75),lathe(ring(1.04,2.75,.05),mat('#fbf6ec',{roughness:.3}))),
+      paso:t=>{ const n = 2.7*ease((t-.35)/.72); l.mover(n,t,.09*Math.exp(-2.4*Math.max(0,t-.95))*ease((t-.35)/.2),.03*(1-ease((t-1)/.3))); a.mover(t,n); b.mover(t,n) }}
+  },
+  mocca() {
+    const sup = pintura(plano('#f3dcbc','#d9ab78'),remolino('rgba(107,53,22,.55)',44,3)), R0 = y => .62+.22*y/2.35
+    const l = liquido(R0,2.35,mat('#fff',{map:drink([[0,'#1f0c05'],[.2,'#2c1208'],[.3,'#6b3516'],[.62,'#93562a'],[.74,'#d9ab78'],[1,'#f3dcbc']]),roughness:.22}),sup)
+    const a = chorro('#2c1208',.12,.22,.52), b = chorro('#f6e3c8',.12,.5,.86), cr = at(servida(.9,1.05,2.2),0,2.32), choco = cae(at(block(2),.42,3.05,.2,.9,.5,-.7),1.36,1.4)
+    const virutas = [...Array(70)].map(()=>{ const q = Math.random()*tau, v = Math.random()*.7, k = .93*Math.pow(1-v,.72); return cae(at(new T.Mesh(new T.BoxGeometry(.09,.025,.03),mat('#3a190b')),Math.sin(q)*k,2.34+1.05*Math.pow(v,.92),Math.cos(q)*k,Math.random()*3,Math.random()*3,Math.random()*3),1.26+Math.random()*.36,3) })
+    return {o:group(l,a,b,cr,vidrio(.68,.93,2.6,-.09),lathe([[0,-.1],[.68,-.1],[.69,0]],mat('#cbbba6',{roughness:.05,transparent:true,opacity:.55})),choco,virutas),
+      paso:t=>{ const n = 2.35*ease((t-.35)/.6); l.mover(n,t,.11*Math.exp(-2.5*Math.max(0,t-.8))*ease((t-.35)/.2),.035*(1-ease((t-.85)/.3))); a.mover(t,n); b.mover(t,n); cr.crecer(ease((t-.9)/.45)); choco.mover(t); virutas.forEach(q=>q.mover(t)) }}
+  },
+}
+
 const sun = new T.DirectionalLight('#ffd9a0',2.6), key = new T.DirectionalLight('#fff3e2',1.2)
 sun.position.set(6,3.5,1.5); key.position.set(-4,5,7)
-for(const [name,[build,k,tilt,split]] of Object.entries(list)) for(const front of split ? [false,true] : [false]) {
+if(location.search==='?bebidas') {
+  const cfg = await (await fetch('/bebidas.json')).json(), VW = 760, VH = 1080, chico = document.createElement('canvas')
+  chico.width = VW; chico.height = VH
+  R.setPixelRatio(2); R.setSize(VW,VH)
+  for(const [name,{k,a,B}] of Object.entries(cfg)) {
+    const sc = new T.Scene(), {o,paso} = recetas[name](), q = a*PI/180, Y = (B-VH/2)/(k*Math.cos(q)), cam = new T.OrthographicCamera(-VW/2/k,VW/2/k,VH/2/k,-VH/2/k,.1,60)
+    sc.environment = env; sc.environmentIntensity = .8
+    sc.add(sun,key,o)
+    cam.position.set(0,Y+Math.sin(q)*30,Math.cos(q)*30); cam.lookAt(0,Y,0)
+    for(let n=0;n<CUADROS;n++) {
+      const t = n/FPS
+      o.rotation.y = -1.25*(1-clamp((t-.1)/2.3))**1.9
+      paso(t); R.render(sc,cam)
+      const g = chico.getContext('2d'); g.clearRect(0,0,VW,VH); g.imageSmoothingQuality = 'high'; g.drawImage(R.domElement,0,0,VW,VH)
+      await fetch(`/guardar/${name}-${String(n).padStart(2,'0')}`,{method:'POST',body:await new Promise(ok=>chico.toBlob(ok,'image/webp',.95))})
+    }
+  }
+} else for(const [name,[build,k,tilt,split]] of Object.entries(list)) for(const front of split ? [false,true] : [false]) {
   const sc = new T.Scene(), h = S/2/k, cam = new T.OrthographicCamera(-h,h,h,-h,.1,60), a = tilt*PI/180
   sc.environment = env; sc.environmentIntensity = .8
   sc.add(sun,key)

@@ -18,3 +18,5 @@ render/pantallas-animadas/
 # Convex
 .env.local
 .env*.local
+# Se regenera con: node render/envases.cjs --bebidas
+render/piezas/bebidas/
