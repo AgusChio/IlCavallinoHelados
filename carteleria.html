@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Cartelería heladería</title>
+<style>
+@font-face { font-family: Shrikhand; src: url(fuentes/shrikhand.woff2); }
+@font-face { font-family: Bricolage; src: url(fuentes/bricolage.woff2); font-weight: 800; }
+* { box-sizing: border-box; margin: 0; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: #000; }
+body { display: flex; }
+.panel { position: relative; flex: 1; height: 1080px; overflow: hidden; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); }
+.panel::before { content: ""; position: absolute; inset: -60%; background: repeating-conic-gradient(from 0deg at 50% 58%, var(--ray) 0 7.5deg, transparent 7.5deg 15deg); }
+.panel > * { position: relative; }
+.toldo { display: block; width: 100%; height: 84px; flex: none; filter: drop-shadow(0 8px 0 rgba(0,0,0,.13)); }
+.titulo { flex: none; display: flex; align-items: center; justify-content: center; text-align: center; padding: 0 44px; height: var(--th); }
+.titulo h1 { font: 400 100px/1 Shrikhand; text-wrap: balance; padding-top: .1em; }
+.fila { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.vasos { flex: 1; min-height: 0; display: flex; justify-content: center; align-items: flex-end; padding: 0 var(--px); }
+.vasos svg { flex: 0 0 var(--cell); height: var(--cup); overflow: visible; margin-bottom: -10px; position: relative; z-index: 1; }
+.estante { flex: none; height: var(--band); background: var(--shelf); color: var(--shelfInk); border-top: 12px solid var(--edge); display: flex; justify-content: center; align-items: center; padding: 0 var(--px); }
+.estante span { flex: 0 0 var(--cell); padding: 0 10px; text-align: center; font: 800 var(--fs)/1.02 Bricolage; letter-spacing: -.015em; text-wrap: balance; }
+</style>
+</head>
+<body>
+<script>
+const G = [
+  { id: 'frutales', t: 'Frutales', c: { bg: '#ff6a3d', ray: '#ff7b4c', ink: '#fff6e3', shelf: '#a5162b', shelfInk: '#fff6e3', edge: '#ffc93c', a: '#a5162b', b: '#fff6e3' }, s: [
+    ['Frutos del bosque', '#8d2357', { swirl: '#5b1038', g: 'bosque' }],
+    ['Mango', '#ffb01f', { g: 'mango' }],
+    ['Frutilla', '#f0435a', { bits: ['#a81930', 22, 3], g: 'frutilla' }],
+    ['Limón', '#fbf3b4', { g: 'limon' }],
+    ['Cereza', '#c8193c', { swirl: '#8d0d28', g: 'cereza' }],
+    ['Pomelo', '#ff8a7a', { g: 'pomelo' }],
+    ['Naranja', '#ff961f', { g: 'naranja' }],
+    ['Ananá', '#ffe169', { g: 'anana' }],
+    ['Sandía', '#fb5263', { bits: ['#2b1416', 12, 6], g: 'sandia' }]] },
+  { id: 'cremas-frutales', t: 'Cremas frutales', c: { bg: '#ffb9c4', ray: '#ffc6cf', ink: '#96143d', shelf: '#96143d', shelfInk: '#fff3e6', edge: '#ffe08a', a: '#e23e62', b: '#fff3e6' }, s: [
+    ['Frutilla a la crema', '#ffa9b6', { swirl: '#e23e58', g: 'frutilla' }],
+    ['Higo a la crema', '#ecd3c8', { swirl: '#7a3154', g: 'higo' }],
+    ['Mousse de durazno', '#ffc27d', { g: 'durazno' }],
+    ['Mousse de limón', '#fff6c4', { g: 'limon' }],
+    ['Coco', '#fffaf0', { bits: ['#e6dccb', 30, 7], g: 'coco' }]] },
+  { id: 'cremas-clasicas', t: 'Cremas clásicas', c: { bg: '#8fd6ee', ray: '#9fdef3', ink: '#12386b', shelf: '#12386b', shelfInk: '#fff8e6', edge: '#ffd45c', a: '#1f64ad', b: '#fff8e6' }, s: [
+    ['Cielo', '#5cbcf0', { g: 'oblea' }],
+    ['Americana', '#fff7e2', { g: 'oblea' }],
+    ['Vainilla', '#ffe59a', { bits: ['#6b4a22', 20, 2], g: 'vainilla' }],
+    ['Granizado', '#fff6e4', { bits: ['#40200f', 34, 9], g: 'choco' }],
+    ['Menta granizada', '#a5e6c4', { bits: ['#40200f', 30, 9], g: 'menta' }]] },
+  { id: 'chocolates', t: 'Chocolates', c: { bg: '#4a2015', ray: '#542619', ink: '#ffe3b8', shelf: '#240c07', shelfInk: '#ffe3b8', edge: '#e8963a', a: '#e8963a', b: '#ffe9c9' }, s: [
+    ['Chocolate', '#7d4327', { g: 'choco' }],
+    ['Chocolate italiano', '#5a2a18', { bits: ['#2b0f07', 26, 9], g: 'choco' }],
+    ['Chocolate suizo', '#96573a', { swirl: '#d58a3c', g: 'choco' }],
+    ['Chocolate blanco', '#fff1cf', { g: 'chocoblanco' }],
+    ['Gianduia', '#a56c45', { bits: ['#d9a566', 22, 8], g: 'avellana' }]] },
+  { id: 'dulces-de-leche', t: 'Dulces de leche', c: { bg: '#f3aa45', ray: '#f6b558', ink: '#5a2109', shelf: '#6a290c', shelfInk: '#fff0d2', edge: '#fff0d2', a: '#8d3a10', b: '#fff0d2' }, s: [
+    ['Dulce de leche', '#cd8440', { swirl: '#8d4513', g: 'oblea' }],
+    ['Dulce de leche granizado', '#cd8440', { bits: ['#35170a', 34, 9], g: 'choco' }],
+    ['Dulce de leche con nuez', '#cd8440', { bits: ['#8a5a30', 20, 11], g: 'nuez' }],
+    ['Banana con dulce de leche', '#fff0b3', { swirl: '#b8681f', g: 'banana' }]] },
+  { id: 'frutos-secos-y-regionales', t: 'Frutos secos y regionales', c: { bg: '#b6cf74', ray: '#c0d782', ink: '#23451f', shelf: '#23451f', shelfInk: '#fbf5dc', edge: '#e9a23b', a: '#3f7a35', b: '#fbf5dc' }, s: [
+    ['Pistacho', '#a9bd5c', { bits: ['#5f7d2a', 24, 8], g: 'pistacho' }],
+    ['Almendrado', '#f6e3c0', { bits: ['#b3733a', 44, 9], g: 'almendra' }],
+    ['Crema rusa', '#fff3d8', { bits: ['#94623a', 20, 11], g: 'nuez' }],
+    ['Cayote con nuez', '#fff0c9', { swirl: '#d99a2b', bits: ['#94623a', 12, 11], g: 'nuez' }]] },
+  { id: 'especialidades-y-postres', t: 'Especialidades y postres', c: { bg: '#126b6b', ray: '#187676', ink: '#ffe7b5', shelf: '#0a3a40', shelfInk: '#fff1d3', edge: '#ff7f5c', a: '#ff7f5c', b: '#fff1d3' }, s: [
+    ['Oreo', '#f4f0ea', { bits: ['#241d1d', 40, 11], g: 'galletita' }],
+    ['Flan con dulce de leche', '#ffd576', { swirl: '#9c4e17', g: 'flan' }],
+    ['Tiramisú', '#f0d9b0', { swirl: '#6b3b20', bits: ['#4a2412', 26, 4], g: 'vainillita' }],
+    ['Tramontana', '#fff3dc', { swirl: '#c07a30', bits: ['#40200f', 16, 15], g: 'bolitas' }]] },
+];
+
+const rng = n => () => (n = (n * 16807) % 2147483647) / 2147483647;
+const range = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
+const mix = (hex, to, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(hex.substr(i, 2), 16) * (1 - k) + to * k).toString(16).padStart(2, '0')).join('');
+const el = (x, y, rx, ry, f, r = 0, extra = '') => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f}" transform="rotate(${r} ${x} ${y})" ${extra}/>`;
+const p = (d, f, extra = '') => `<path d="${d}" fill="${f}" ${extra}/>`;
+const at = (x, y, r, s, k = 1) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${k})">${s}</g>`;
+
+const citrico = (rind, pulp) => el(0, 0, 54, 54, rind) + el(0, 0, 48, 48, '#fff8df') +
+  range(9, i => `<g transform="rotate(${i * 40})">${p('M0-7 L13-36 Q0-49-13-36Z', pulp, `stroke="${pulp}" stroke-width="4" stroke-linejoin="round"`)}<path d="M-3-20 L-6-34" stroke="#fff" stroke-opacity=".5" stroke-width="3" stroke-linecap="round"/></g>`);
+const hoja = (x, y, r, k = 1, c = '#3f9b46') => at(x, y, r, p('M0 0 C-22-14-20-42 0-56 C20-42 22-14 0 0Z', c) + `<path d="M0-3V-46M0-16l-9-9M0-16l9-9M0-29l-8-8M0-29l8-8" stroke="${mix(c, 255, .4)}" stroke-width="2.5" fill="none"/>`, k);
+const brillo = (x, y, rx = 7, ry = 12, r = 25) => el(x, y, rx, ry, '#fff', r, 'opacity=".5"');
+const nuez = at(0, 0, 0, p('M0-36 C16-48 44-34 40-8 C48 14 26 38 0 32 C-26 38-48 14-40-8 C-44-34-16-48 0-36Z', '#b0713a', 'stroke="#6b3d1a" stroke-width="4"') +
+  `<path d="M0-34V30M-12-28c-14 6-4 16-16 20s2 14-6 18M-10-8c-8 8 2 14-6 26M12-28c14 6 4 16 16 20s-2 14 6 18M10-8c8 8-2 14 6 26" stroke="#7d4d24" stroke-width="5" fill="none" stroke-linecap="round"/>`);
+const tableta = (c) => p('M-34-62H34V50H-34Z', c) + range(6, i => { const x = -30 + (i % 2) * 31, y = -58 + (i / 2 | 0) * 36; return `<rect x="${x}" y="${y}" width="29" height="33" rx="3" fill="${mix(c, 255, .13)}"/><rect x="${x + 5}" y="${y + 5}" width="19" height="23" rx="2" fill="${mix(c, 0, .1)}"/>`; });
+
+/* [capa, dibujo]: 0 = detrás de la bocha, 1 = delante */
+const D = {
+  limon: [0, at(212, 40, 10, citrico('#f5cf1b', '#fbe14d'))],
+  naranja: [0, at(212, 40, 10, citrico('#f47a0c', '#ffa62e'))],
+  pomelo: [0, at(212, 40, 10, citrico('#f7a13c', '#f4535c'))],
+  bosque: [1, hoja(166, 34, 50, .9) + at(118, 24, 0, el(0, 0, 25, 25, '#39458f') + p('M0-9l4 6 7 0-5 5 2 7-8-4-8 4 2-7-5-5 7 0Z', '#1f2860') + brillo(-11, -9, 4, 7)) +
+    at(160, 20, 8, range(14, i => { const r = i < 4 ? 0 : i < 9 ? 1 : 2, n = [4, 5, 5][r], k = i - [0, 4, 9][r]; return el((k - (n - 1) / 2) * 12, -16 + r * 14, 9, 9, i % 2 ? '#e0315b' : '#c71f49') + el((k - (n - 1) / 2) * 12 - 2, -19 + r * 14, 2.5, 2.5, '#ff9db3'); }))],
+  mango: [0, at(210, 44, 28, p('M-34 40 C-52-6-28-62 8-62 C44-58 48 4 28 44Z', '#f58a1c') + p('M-27 40 C-42-4-22-53 7-53 C36-50 39 4 22 42Z', '#ffc53a') + `<path d="M-32-14L34-14M-34 8L34 8M-22-36L30-36M-14-48V40M8-52V40" stroke="#ee951b" stroke-width="4"/>`)],
+  frutilla: [1, at(160, 16, 14, p('M0 42 C-26 28-38 4-32-14 C-24-28 24-28 32-14 C38 4 26 28 0 42Z', '#e3223f') + range(9, i => el([-18, 0, 18, -11, 10, -19, 20, 0, 0][i], [-8, -6, -8, 6, 6, 9, 9, 19, 30][i], 2.2, 3.6, '#ffd97a')) + brillo(-22, -4, 4, 9, 10) + p('M0-18 L-30-22 L-14-30 L-16-44 L0-32 L16-44 L14-30 L30-22Z', '#3f9b46', 'stroke="#3f9b46" stroke-width="5" stroke-linejoin="round"'))],
+  cereza: [1, '<path d="M130 22C140-14 164-32 186-40C184-14 182 0 178 18" stroke="#5d8a34" stroke-width="5" fill="none" stroke-linecap="round"/>' + hoja(186, -38, 78, .8) + el(128, 26, 25, 24, '#b30d2e') + brillo(119, 17, 5, 9) + el(178, 28, 25, 24, '#cf1537') + brillo(169, 19, 5, 9)],
+  anana: [0, at(208, 40, 12, el(0, 0, 54, 54, '#c98718') + el(0, 0, 48, 48, '#ffd23f') + range(12, i => `<path d="M0-22V-41" transform="rotate(${i * 30})" stroke="#eda91c" stroke-width="5" stroke-linecap="round"/>`) + el(0, 0, 15, 15, '#fff0a8'))],
+  sandia: [0, at(206, 58, 28, p('M-62-30 A64 64 0 0 1 62-30 L0 66Z', '#2f8a42') + p('M-55-26 A58 58 0 0 1 55-26 L0 64Z', '#eaf7c9') + p('M-49-22 A54 54 0 0 1 49-22 L0 62Z', '#f43b50') + range(6, i => el([-24, 0, 24, -11, 12, 0][i], [-24, -34, -24, -6, -6, 16][i], 3.6, 6, '#2b1416')))],
+  higo: [1, at(162, 14, 16, p('M0-54 C8-30 40-20 38 10 C36 44-36 44-38 10 C-40-20-8-30 0-54Z', '#5a2350') + p('M0-38 C6-22 31-14 30 10 C28 36-28 36-30 10 C-31-14-6-22 0-38Z', '#f5ddc4') + el(0, 10, 22, 20, '#c43c5e') + range(16, i => el(Math.cos(i * 2.4) * (4 + i), 10 + Math.sin(i * 2.4) * (4 + i * .85), 2, 3, '#ffd99a')))],
+  durazno: [1, hoja(186, 14, 62, .8) + at(150, 14, 0, el(0, 0, 38, 36, '#ff9a4d') + p('M4-36 C44-32 48 30 6 36 C26 14 24-16 4-36Z', '#f0604d') + '<path d="M2-35C-14-14-12 10 0 34" stroke="#dd6a35" stroke-width="4" fill="none"/>' + brillo(-22, -12, 6, 11))],
+  coco: [0, at(210, 38, 24, el(0, 0, 56, 54, '#6a4227') + el(0, 0, 48, 46, '#fffdf6') + el(3, 4, 33, 31, '#e8e0d2') + el(5, 8, 29, 25, '#f6f1e7'))],
+  oblea: [0, at(208, 36, 24, '<rect x="-20" y="-64" width="40" height="130" rx="4" fill="#e6a550" stroke="#8a4a12" stroke-width="4"/><path d="M-20-44L0-64M-20-20L20-60M-20 4L20-36M-20 28L20-12M-20 52L20 12M0-64L20-44M-20-60L20-20M-20-36L20 4M-20-12L20 28M-20 12L20 52" stroke="#a9651f" stroke-width="4"/>')],
+  vainilla: [1, '<path d="M178 34C206 12 218-10 220-42" stroke="#4a2a14" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M172 32C192 6 200-12 198-40" stroke="#6b3f1f" stroke-width="7" fill="none" stroke-linecap="round"/>' + at(148, 20, 0, range(6, i => `<g transform="rotate(${i * 60})">${p('M0 0C-20-14-14-36 0-44C14-36 20-14 0 0Z', i % 2 ? '#fffdf2' : '#fff3c9', 'stroke="#ecd58a" stroke-width="1.5"')}</g>`) + el(0, 0, 10, 10, '#f5b92e'))],
+  choco: [0, at(208, 36, 22, tableta('#87492a'))],
+  chocoblanco: [0, at(208, 36, 22, tableta('#efd6a0'))],
+  menta: [1, hoja(152, 34, -48, 1.1, '#2f9a5c') + hoja(152, 34, 50, 1.15, '#2a8a52') + hoja(152, 36, 2, 1.2, '#3bb06b')],
+  avellana: [1, [[118, 28, -14], [178, 28, 16], [148, 10, 2]].map(([x, y, r]) => at(x, y, r, p('M0-30 C22-24 30-4 24 12 C16 28-16 28-24 12 C-30-4-22-24 0-30Z', '#a8622b') + p('M-24 12 C-12 4 12 4 24 12 C16 28-16 28-24 12Z', '#dcb27c') + brillo(-9, -9, 4, 8))).join('')],
+  nuez: [1, at(124, 26, -18, nuez, .72) + at(172, 18, 16, nuez, .86)],
+  almendra: [1, [[114, 28, -50], [184, 28, 48], [150, 10, 6]].map(([x, y, r]) => at(x, y, r, p('M0-36 C22-16 24 10 14 22 C6 30-6 30-14 22 C-24 10-22-16 0-36Z', '#b5713a') + '<path d="M0-26V20M-8-12C-12 0-10 10-7 18M8-12C12 0 10 10 7 18" stroke="#8a4f22" stroke-width="3" fill="none" stroke-linecap="round"/>')).join('')],
+  pistacho: [1, [[116, 28, -40], [182, 28, 40], [150, 12, 4]].map(([x, y, r]) => at(x, y, r, el(0, 0, 21, 29, '#e2c795') + p('M0-28 C14-12 14 10 0 24 C-14 10-14-12 0-28Z', '#7fa435') + '<path d="M0-20V16" stroke="#5c7d20" stroke-width="3"/>')).join('')],
+  banana: [1, [[116, 30, -14], [184, 28, 14], [150, 14, 0]].map(([x, y, r]) => at(x, y, r, el(0, 5, 31, 25, '#e0ad2e') + el(0, 0, 31, 25, '#fff2b8') + el(0, 0, 21, 16, '#ffe78f') + range(3, i => `<path d="M0-3V-10" transform="rotate(${i * 120})" stroke="#a9762a" stroke-width="4" stroke-linecap="round"/>`))).join('')],
+  galletita: [0, at(210, 40, 14, el(9, 5, 54, 54, '#171212') + el(5, 3, 51, 51, '#fffaf2') + range(28, i => el(Math.cos(i * .2244) * 51, Math.sin(i * .2244) * 51, 6, 6, '#2c2222')) + el(0, 0, 51, 51, '#2c2222') + '<circle r="39" fill="none" stroke="#574646" stroke-width="4" stroke-dasharray="9 6"/>' + range(4, i => `<path d="M0-8C-9-16-6-26 0-28C6-26 9-16 0-8Z" transform="rotate(${i * 90})" fill="#574646"/>`))],
+  flan: [1, at(150, 14, 0, p('M-44 26 L-31-24 Q0-34 31-24 L44 26 Q0 42-44 26Z', '#ffc95a') + p('M-31-24 Q0-36 31-24 L35-6 Q30 8 25-6 Q18-14 13 2 Q7 16 1 0 Q-6-10-12 0 Q-18 10-24-4 Q-30 4-35-8Z', '#8f3f10') + el(0, -25, 27, 6, '#b8601f'))],
+  vainillita: [0, at(192, 34, 18, '<rect x="-19" y="-66" width="38" height="130" rx="19" fill="#e3ae66"/><path d="M-12-42H12M-12-26H12M-12-10H12M-12 6H12" stroke="#c98d44" stroke-width="4" stroke-linecap="round"/>') + at(228, 52, 34, '<rect x="-18" y="-60" width="36" height="120" rx="18" fill="#efc283"/><path d="M-11-38H11M-11-22H11M-11-6H11" stroke="#cf9a55" stroke-width="4" stroke-linecap="round"/>')],
+  bolitas: [1, [[112, 32, 19], [186, 32, 19], [134, 16, 21], [168, 14, 22]].map(([x, y, r]) => el(x, y, r, r, '#4c2412') + brillo(x - r * .35, y - r * .35, 4, 7)).join('')],
+};
+
+function vaso([, base, o], n, c) {
+  const r = rng(n * 7919 + 13), id = 'v' + n;
+  const bits = o.bits ? range(o.bits[1] * 1.5, () => {
+    const a = r() * 6.283, d = Math.sqrt(r()) * 112, s = o.bits[2] * (.6 + r() * .7), x = 150 + Math.cos(a) * d, y = 126 + Math.sin(a) * d;
+    return `<rect x="${x}" y="${y}" width="${s * 1.5}" height="${s}" rx="${s * .25}" fill="${o.bits[0]}" transform="rotate(${r() * 180} ${x} ${y})"/>`;
+  }) : '';
+  const swirl = o.swirl ? `<g fill="none" stroke="${o.swirl}" stroke-linecap="round"><path d="M34 118C80 60 120 128 168 82S238 66 270 88" stroke-width="15"/><path d="M36 172C90 122 130 186 186 136S250 128 272 142" stroke-width="18"/><path d="M96 48C130 28 160 62 206 44" stroke-width="10"/></g>` : '';
+  const [capa, deco] = D[o.g];
+  return `<svg viewBox="25 -52 250 372" preserveAspectRatio="xMidYMax meet">
+  <defs>
+    <filter id="f${id}" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".022 .045" numOctaves="3" seed="${n * 5 + 4}" result="t"/>
+      <feDisplacementMap in="SourceGraphic" in2="t" scale="24" xChannelSelector="R" yChannelSelector="G" result="d"/>
+      <feDiffuseLighting in="t" surfaceScale="8" diffuseConstant="1.25" lighting-color="#fff" result="l"><feDistantLight azimuth="235" elevation="56"/></feDiffuseLighting>
+      <feComposite in="d" in2="l" operator="arithmetic" k1=".5" k2=".53" result="m"/>
+      <feComposite in="m" in2="d" operator="in"/>
+    </filter>
+    <radialGradient id="s${id}" cx=".36" cy=".26" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".42"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="${mix(base, 0, .62)}" stop-opacity=".62"/></radialGradient>
+    <clipPath id="b${id}"><path d="M150 22C216 22 256 72 256 128C256 146 266 152 266 168C266 186 246 190 234 184C222 198 202 196 192 187C180 200 158 200 148 188C136 200 114 199 104 187C92 197 74 196 66 184C52 190 34 184 34 168C34 152 44 146 44 128C44 72 84 22 150 22Z"/></clipPath>
+    <clipPath id="c${id}"><path d="M50 178H250L226 312Q224 320 216 320H84Q76 320 74 312Z"/></clipPath>
+    <linearGradient id="g${id}"><stop offset="0" stop-opacity=".2"/><stop offset=".25" stop-color="#fff" stop-opacity=".16"/><stop offset=".6" stop-opacity="0"/><stop offset="1" stop-opacity=".28"/></linearGradient>
+  </defs>
+  ${capa ? '' : at(-14, -14, 0, deco, 1.1)}
+  <g clip-path="url(#c${id})"><rect x="40" y="170" width="220" height="150" fill="${c.b}"/>${range(5, i => p(`M${60 + i * 40} 170H${80 + i * 40}L${78.5 + i * 31.8 + 16} 322H${78.5 + i * 31.8}Z`, c.a))}<rect x="40" y="170" width="220" height="150" fill="url(#g${id})"/><rect x="40" y="170" width="220" height="30" opacity=".2"/></g>
+  <g filter="url(#f${id})"><g clip-path="url(#b${id})"><rect x="20" y="10" width="260" height="200" fill="${base}"/>${swirl}${bits}<rect x="30" y="20" width="240" height="180" fill="url(#s${id})"/></g></g>
+  ${capa ? el(150, 46, 62, 13, mix(base, 0, .6), 0, 'opacity=".35"') + at(-22.5, -4, 0, deco, 1.15) : ''}
+  </svg>`;
+}
+
+function panel(g, gi, w) {
+  const n = g.s.length, half = w < 1920;
+  const filas = half ? (n === 5 ? [3, 2] : [2, 2]) : n === 9 ? [5, 4] : [n];
+  const dos = filas.length > 1;
+  const v = half ? { th: 176, band: 124, cup: 300, cell: n === 5 ? 306 : 440, fs: n === 5 ? 44 : 48, px: 16, max: 116 }
+    : dos ? { th: 160, band: 116, cup: 312, cell: 368, fs: 48, px: 20, max: 160 }
+    : { th: 270, band: n === 5 ? 176 : 180, cup: n === 5 ? 520 : 545, cell: n === 5 ? 368 : 456, fs: n === 5 ? 60 : 55, px: 24, max: 210 };
+  let i = 0;
+  const vars = Object.entries({ ...g.c, th: v.th + 'px', band: v.band + 'px', cup: v.cup + 'px', cell: v.cell + 'px', fs: v.fs + 'px', px: v.px + 'px' }).map(([k, x]) => `--${k}:${x}`).join(';');
+  const sw = 80, toldo = `<svg class="toldo" viewBox="0 0 ${w} 84">${range(w / sw, k => p(`M${k * sw} 0H${(k + 1) * sw}V44A40 40 0 0 1 ${k * sw} 44Z`, k % 2 ? g.c.b : g.c.a))}</svg>`;
+  return `<section class="panel" style="${vars}">${toldo}<div class="titulo"><h1 data-max="${v.max}">${g.t}</h1></div>${filas.map(k => {
+    const s = g.s.slice(i, i + k), o = gi * 10 + i; i += k;
+    return `<div class="fila"><div class="vasos">${s.map((x, j) => vaso(x, o + j + 1, g.c)).join('')}</div><div class="estante">${s.map(x => `<span>${x[0]}</span>`).join('')}</div></div>`;
+  }).join('')}</section>`;
+}
+
+/* ?g=1..7 un grupo por imagen, ?tv=1..4 todos los sabores repartidos en 4 pantallas */
+const q = new URLSearchParams(location.search);
+const ids = q.has('tv') ? [[0], [1, 2], [3, 4], [5, 6]][q.get('tv') - 1] : [(q.get('g') || 1) - 1];
+document.body.innerHTML = ids.map(i => panel(G[i], i, 1920 / ids.length)).join('');
+document.fonts.load('100px Shrikhand').then(() => document.querySelectorAll('h1').forEach(h => {
+  const box = h.parentElement;
+  let s = +h.dataset.max;
+  do h.style.fontSize = s + 'px'; while ((h.offsetHeight > box.clientHeight - 14 || h.scrollWidth > box.clientWidth - 88) && (s -= 2) > 40);
+}));
+</script>
+</body>
+</html>

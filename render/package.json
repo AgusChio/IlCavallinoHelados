@@ -1,0 +1,10 @@
+{
+  "dependencies": {
+    "@ffmpeg-installer/win32-x64": "^4.1.0",
+    "@fontsource/figtree": "^5.2.8",
+    "@fontsource/montserrat": "^5.2.8",
+    "@fontsource/poppins": "^5.2.7",
+    "@napi-rs/canvas": "^1.2.1",
+    "three": "^0.180.0"
+  }
+}

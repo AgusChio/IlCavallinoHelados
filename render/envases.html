@@ -1,0 +1,204 @@
+<!doctype html>
+<meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+<script type="module">
+import * as T from 'three'
+const S = 1400, PI = Math.PI, tau = PI*2
+const R = new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true})
+R.setSize(S,S); R.setClearColor(0,0)
+R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.05
+
+const world = new T.Scene()
+world.background = new T.Color(.05,.038,.028)
+const panel = (x,y,z,w,h,c,k) => {
+  const m = new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(k),side:T.DoubleSide}))
+  m.position.set(x,y,z); m.lookAt(0,0,0); world.add(m)
+}
+panel(-7,3,5,4,8,'#fff1dc',5); panel(8,3,-1,3,9,'#ffc878',13); panel(0,9,2,8,5,'#fff4e2',4); panel(4,1,8,2,6,'#ffe9cc',1.6); panel(-8,0,-4,2,8,'#ffb765',5)
+const env = new T.PMREMGenerator(R).fromScene(world,.02).texture
+
+const img = src => new Promise((ok,bad)=>{ const i = new Image(); i.onload = ()=>ok(i); i.onerror = bad; i.src = src })
+const horse = await img('/piezas/caballo.png')
+const canvasTex = (w,h,draw) => {
+  const c = document.createElement('canvas'); c.width = w; c.height = h
+  draw(c.getContext('2d'),w,h)
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 16
+  return t
+}
+const tinted = color => { const c = document.createElement('canvas'); c.width = horse.width; c.height = horse.height; const g = c.getContext('2d'); g.drawImage(horse,0,0); g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0,0,c.width,c.height); return c }
+// Label for the outer wall: circle and horse, as on the paper of the cone.
+const label = (r,h,{paper='#f3ebdd',ink='#241509',size=.62,y=.5,band}={}) => canvasTex(4096,Math.round(4096*h/(tau*r)),(g,w,H)=>{
+  g.fillStyle = paper; g.fillRect(0,0,w,H)
+  if(band) { g.fillStyle = band; g.fillRect(0,H*.9,w,H*.035); g.fillRect(0,H*.065,w,H*.035) }
+  if(!size) return
+  const d = H*size, cy = H*y, k = d*.7/horse.height
+  g.strokeStyle = ink; g.lineWidth = d*.022; g.beginPath(); g.arc(w/2,cy,d/2,0,tau); g.stroke()
+  g.drawImage(tinted(ink),w/2-horse.width*k/2,cy-horse.height*k/2,horse.width*k,horse.height*k)
+})
+const mat = (color,o={}) => new T.MeshPhysicalMaterial({color,roughness:.5,side:T.DoubleSide,...o})
+const lathe = (pts,m,front) => new T.Mesh(new T.LatheGeometry(pts.map(p=>new T.Vector2(...p)),front ? 96 : 192,front ? -PI/2 : -PI,front ? PI : tau),m)
+const wall = (r0,r1,h,n=24,bend=0) => [...Array(n+1)].map((_,i)=>{ const t = i/n; return [r0+(r1-r0)*t+bend*Math.sin(t*PI),h*t] })
+const ring = (r,y,k,ky=k) => [...Array(17)].map((_,i)=>[r+k*Math.cos(i/16*tau),y+ky*Math.sin(i/16*tau)])
+const at = (o,x=0,y=0,z=0,rx=0,ry=0,rz=0) => { o.position.set(x,y,z); o.rotation.set(rx,ry,rz); return o }
+const group = (...a) => { const g = new T.Group(); a.flat().forEach(o=>o && g.add(o)); return g }
+
+const tub = (r0,r1,h,o={}) => front => {
+  const map = label((r0+r1)/2,h,o), outer = lathe(wall(r0,r1,h),mat('#fff',{map,roughness:.42,clearcoat:.25,clearcoatRoughness:.3}),front)
+  if(front) { // The half label shows the centre of the texture.
+    const uv = outer.geometry.attributes.uv
+    for(let i=0;i<uv.count;i++) uv.setX(i,.25+uv.getX(i)*.5)
+  }
+  return group(outer,lathe(ring(r1+.015,h,.045),mat(o.rim||'#f6efe2',{roughness:.35}),front),
+    !front && lathe(wall(r0*.96,r1*.96,h),mat('#8f8371',{roughness:.8})),!front && lathe([[0,.02],[r0,.02]],mat('#b9ab96')))
+}
+const ribbed = front => { // Glossy plastic cup with vertical ribs.
+  const h = 1.3, o = lathe(wall(.68,.98,h,60),mat('#f7f3ec',{roughness:.12,clearcoat:1,clearcoatRoughness:.05}),front), p = o.geometry.attributes.position
+  for(let i=0;i<p.count;i++) {
+    const x = p.getX(i), y = p.getY(i)/h, z = p.getZ(i), k = 1+.018*Math.cos(Math.atan2(x,z)*30)*Math.min(1,Math.max(0,(.72-y)*12))*Math.min(1,y*12)
+    p.setX(i,x*k); p.setZ(i,z*k)
+  }
+  o.geometry.computeVertexNormals()
+  return group(o,lathe(ring(1,h,.04,.03),mat('#fff',{roughness:.12,clearcoat:1}),front),!front && lathe(wall(.66,.95,h),mat('#a89c8a')))
+}
+const glass = pts => lathe(pts,new T.MeshPhysicalMaterial({color:'#fff',roughness:.04,metalness:.1,transparent:true,opacity:.17,envMapIntensity:2.2,side:T.FrontSide,depthWrite:false}))
+const drink = (stops,noise=0) => canvasTex(1024,1024,(g,w,h)=>{
+  const q = g.createLinearGradient(0,h,0,0); stops.forEach(([t,c])=>q.addColorStop(t,c)); g.fillStyle = q; g.fillRect(0,0,w,h)
+  for(let i=0;i<noise;i++) { g.fillStyle = Math.random()<.5 ? 'rgba(255,255,255,.09)' : 'rgba(120,40,0,.08)'; g.beginPath(); g.ellipse(Math.random()*w,Math.random()*h,2+Math.random()*7,1+Math.random()*5,0,0,tau); g.fill() }
+})
+const surface = (r,y,draw) => at(new T.Mesh(new T.CircleGeometry(r,96),mat('#fff',{map:canvasTex(1024,1024,draw),roughness:.25,clearcoat:.4})),0,y,0,-PI/2)
+const cream = (r,h,turns=2.2,color='#fff3de') => {
+  const nu = 260, nv = 160, g = new T.PlaneGeometry(1,1,nu,nv), p = g.attributes.position
+  for(let j=0;j<=nv;j++) for(let i=0;i<=nu;i++) {
+    const v = j/nv, a = i/nu*tau, coil = v*turns*tau
+    const layer = ((v*turns+a/tau)%1+1)%1, puff = Math.pow(Math.sin(PI*layer),.55)
+    const rad = r*Math.pow(1-v,.72)*(.74+.26*puff)*(1+.055*Math.cos(9*a+coil*2.2))
+    p.setXYZ(j*(nu+1)+i,Math.sin(a)*rad,h*Math.pow(v,.92),Math.cos(a)*rad)
+  }
+  g.computeVertexNormals()
+  return new T.Mesh(g,mat(color,{roughness:.48,clearcoat:.15,sheen:.4,sheenColor:new T.Color('#ffdfae')}))
+}
+const straw = (x,y,len,rz,c1,c2) => at(new T.Mesh(new T.CylinderGeometry(.075,.075,len,32,1,true),mat('#fff',{roughness:.3,map:canvasTex(256,1024,(g,w,h)=>{
+  g.fillStyle = c1; g.fillRect(0,0,w,h); g.fillStyle = c2
+  for(let i=-2;i<10;i++) { g.beginPath(); g.moveTo(0,i*128); g.lineTo(w,i*128+128); g.lineTo(w,i*128+192); g.lineTo(0,i*128+64); g.fill() }
+})})),x,y,-.1,0,0,rz)
+const citrus = r => {
+  const face = canvasTex(1024,1024,(g,w)=>{
+    const c = w/2, disk = (q,f)=>{ g.fillStyle = f; g.beginPath(); g.arc(c,c,q*c,0,tau); g.fill() }
+    disk(1,'#f07c10'); disk(.92,'#ffe9bd')
+    for(let i=0;i<10;i++) { g.save(); g.translate(c,c); g.rotate(i*tau/10); const q = g.createRadialGradient(0,0,0,0,0,c*.86); q.addColorStop(0,'#ffb43c'); q.addColorStop(1,'#ff8408'); g.fillStyle = q; g.strokeStyle = q; g.lineWidth = 30; g.lineJoin = 'round'
+      g.beginPath(); g.moveTo(0,-c*.13); g.lineTo(c*.19,-c*.77); g.quadraticCurveTo(0,-c*.86,-c*.19,-c*.77); g.closePath(); g.fill(); g.stroke()
+      g.strokeStyle = 'rgba(255,240,190,.45)'; g.lineWidth = 5; for(let k=0;k<9;k++) { const x = (Math.random()-.5)*c*.3, y = -c*(.35+Math.random()*.4); g.beginPath(); g.moveTo(x*.7,y+30); g.lineTo(x,y-20); g.stroke() }
+      g.restore() }
+  })
+  const m = mat('#fff',{map:face,roughness:.22,clearcoat:.6}), rind = mat('#f07c10',{roughness:.4})
+  return at(new T.Mesh(new T.CylinderGeometry(r,r,.13,96),[rind,m,m]),0,0,0,PI/2)
+}
+const cherry = () => group(new T.Mesh(new T.SphereGeometry(.27,64,48),mat('#a80618',{roughness:.08,clearcoat:1})),
+  new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([[0,.22,0],[.06,.5,0],[.24,.8,0]].map(p=>new T.Vector3(...p))),24,.022,10),mat('#5f7a2c')))
+const block = (n=2,color='#4a2210') => { // Piece of chocolate bar.
+  const a = [new T.Mesh(new T.BoxGeometry(n*.5,.12,1),mat(color,{roughness:.32,clearcoat:.4,clearcoatRoughness:.3}))]
+  for(let i=0;i<n;i++) for(let j=0;j<2;j++) {
+    const s = new T.Shape(); s.moveTo(-.17,-.17); s.lineTo(.17,-.17); s.lineTo(.17,.17); s.lineTo(-.17,.17); s.closePath()
+    a.push(at(new T.Mesh(new T.ExtrudeGeometry(s,{depth:.05,bevelSize:.05,bevelThickness:.06,bevelSegments:4}),a[0].material),(i-(n-1)/2)*.5,.06,(j-.5)*.5,-PI/2))
+  }
+  return group(a)
+}
+const bean = () => {
+  const g = new T.SphereGeometry(.5,160,120), p = g.attributes.position
+  for(let i=0;i<p.count;i++) {
+    let x = p.getX(i)*1.3, y = p.getY(i)*.92, z = p.getZ(i)*.72
+    if(z>0) z = z*.62-.17*Math.exp(-(((y-.06*Math.sin(x*5))/.055)**2))*Math.min(1,z*8)
+    p.setXYZ(i,x,y,z)
+  }
+  g.computeVertexNormals()
+  return new T.Mesh(g,mat('#4b2410',{roughness:.3,clearcoat:.35,clearcoatRoughness:.35}))
+}
+const berry = () => {
+  const prof = [...Array(60)].map((_,i)=>{ const t = i/59; return [.52*Math.pow(Math.sin(PI*Math.pow(t,1.45)),.8)+.0001,-.62+1.15*t] })
+  const a = [lathe(prof,mat('#c40d1d',{roughness:.2,clearcoat:.8,clearcoatRoughness:.15}))]
+  const seed = new T.SphereGeometry(.026,10,8), sm = mat('#f2c55e',{roughness:.4})
+  for(let r=0;r<9;r++) for(let k=0;k<13;k++) {
+    const t = .1+r*.085, q = prof[Math.round(t*59)], b = (k+(r%2)/2)/13*tau, s = new T.Mesh(seed,sm)
+    s.scale.set(.75,1.35,.6); s.position.set(Math.sin(b)*q[0],q[1],Math.cos(b)*q[0]); s.rotation.y = b; a.push(s)
+  }
+  for(let k=0;k<8;k++) {
+    const l = new T.Mesh(new T.SphereGeometry(.2,24,12),mat('#3f7d25',{roughness:.5})); l.scale.set(.42,.12,1.25)
+    const h = group(at(l,0,0,.22,.25)); a.push(at(h,0,.5,0,0,k*tau/8))
+  }
+  return group(a)
+}
+const wafer = () => { // Rolled wafer.
+  const m = mat('#fff',{roughness:.55,map:canvasTex(512,1024,(g,w,h)=>{ g.fillStyle = '#d99746'; g.fillRect(0,0,w,h); g.strokeStyle = '#8a4b14'; g.lineWidth = 26; for(let i=-4;i<12;i++) { g.beginPath(); g.moveTo(0,i*110); g.lineTo(w,i*110+220); g.stroke() } })})
+  return group(new T.Mesh(new T.CylinderGeometry(.16,.16,1.9,48,1,true),m),new T.Mesh(new T.CylinderGeometry(.1,.1,1.86,32),mat('#5b2b12')))
+}
+const cup = (r,h,draw) => group(
+  lathe([[0,0],[r*.5,0],[r*.52,.06],...[...Array(30)].map((_,i)=>{ const t = i/29; return [r*(.52+.48*Math.pow(Math.sin(t*PI/2),.75)),.06+h*t] })],mat('#fbf6ec',{roughness:.12,clearcoat:1})),
+  lathe(ring(r-.025,h+.06,.035),mat('#fffaf0',{roughness:.12,clearcoat:1})),
+  surface(r*.955,h-.04,draw),
+  at(new T.Mesh(new T.TorusGeometry(h*.3,.075,24,64),mat('#fbf6ec',{roughness:.12,clearcoat:1})),r*1.02,h*.62,0),
+  at(lathe([[0,0],[r*.7,.0],[r*1.25,.08],[r*1.72,.2],[r*1.75,.24],[r*1.7,.25],[r*1.2,.13],[r*.7,.06],[0,.06]],mat('#fbf6ec',{roughness:.12,clearcoat:1})),0,-.09,0))
+const crema = (base,edge,art) => (g,w) => {
+  const c = w/2, q = g.createRadialGradient(c,c,0,c,c,c); q.addColorStop(0,base); q.addColorStop(.8,base); q.addColorStop(1,edge)
+  g.fillStyle = q; g.fillRect(0,0,w,w)
+  for(let i=0;i<900;i++) { g.fillStyle = `rgba(255,220,160,${Math.random()*.1})`; g.beginPath(); g.arc(Math.random()*w,Math.random()*w,1+Math.random()*4,0,tau); g.fill() }
+  art?.(g,c)
+}
+const heart = (g,c) => { // Latte art: stacked hearts.
+  g.filter = 'blur(3px)'
+  for(let i=0;i<6;i++) { const s = (1-i*.15)*c*.62, y = c*(.72+i*.05); g.fillStyle = i%2 ? '#b57438' : '#fff2dc'
+    g.beginPath(); g.moveTo(c,y+s*1.05); g.bezierCurveTo(c-s*1.5,y+s*.1,c-s*.75,y-s*.85,c,y-s*.25); g.bezierCurveTo(c+s*.75,y-s*.85,c+s*1.5,y+s*.1,c,y+s*1.05); g.fill() }
+  g.filter = 'none'
+}
+
+// name: [builder(front), pixels per unit, camera tilt, has a separate front layer]
+const list = {
+  kilo:[tub(1.28,1.55,1.95,{size:.6,y:.52}),340,9,1],
+  medio:[tub(1.12,1.34,1.5,{size:.62,y:.52}),400,9,1],
+  cuarto:[tub(.92,1.12,1.18,{size:.64,y:.52}),480,9,1],
+  vasito:[tub(.72,1.04,1.3,{size:.52,y:.47}),500,9,1],
+  plastico:[ribbed,520,9,1],
+  smoothie:[()=>group(
+    lathe(wall(.6,.86,2.75),mat('#fff',{map:drink([[0,'#f0650c'],[.45,'#ff8f1f'],[.85,'#ffb54a'],[1,'#ffd48c']],900),roughness:.3,emissive:'#ff7a10',emissiveIntensity:.07})),
+    surface(.86,2.75,crema('#ffcf86','#ffb04a')),at(glass(wall(.66,.95,3.15)),0,-.08),lathe(ring(.95,3.07,.022),mat('#fff',{roughness:.05,transparent:true,opacity:.6})),
+    lathe([[0,-.09],[.66,-.09],[.67,0]],mat('#c9b9a4',{roughness:.05,transparent:true,opacity:.5})),straw(.28,2.9,2.6,-.17,'#fbf3e4','#d8242a'),at(group(citrus(.62)),-.82,3.02,.12,0,.35,.12)),290,10],
+  milkshake:[()=>group(
+    lathe(wall(.42,.88,2.3,30,.09),mat('#fff',{map:drink([[0,'#e98796'],[.6,'#f6adb6'],[1,'#fbd0d2']],500),roughness:.35})),
+    at(glass(wall(.49,.97,2.42,30,.09)),0,-.05),lathe(ring(.96,2.36,.024),mat('#fff',{roughness:.05,transparent:true,opacity:.65})),
+    lathe([[0,-.62],[.68,-.62],[.7,-.56],[.3,-.46],[.13,-.34],[.15,-.2],[.46,-.03],[.4,0]],mat('#e9ddcb',{roughness:.04,transparent:true,opacity:.62,envMapIntensity:1.8})),
+    at(cream(.93,1.2),0,2.3),at(cherry(),.02,3.6,.05),straw(.55,3.2,2.1,-.24,'#fbf3e4','#e07d8c')),245,8],
+  lagrima:[()=>cup(1.12,1.12,crema('#e2b681','#c48a4e',heart)),335,27],
+  espresso:[()=>cup(.86,.92,crema('#8d4c1b','#4a210b',(g,c)=>{ g.filter = 'blur(26px)'; g.strokeStyle = 'rgba(214,146,74,.75)'; g.lineWidth = 60; g.beginPath(); g.arc(c,c,c*.45,.4,4.2); g.stroke(); g.filter = 'none' })),440,27],
+  latte:[()=>group(
+    lathe(wall(.72,1.02,2.75),mat('#f5eee1',{roughness:.5})),
+    (()=>{ const o = lathe(wall(.835,.985,1.3),mat('#fff',{map:label(.91,1.3,{paper:'#b98450',ink:'#2a1608',size:.72}),roughness:.8})); return at(o,0,.75) })(),
+    lathe(ring(1.04,2.75,.05),mat('#fbf6ec',{roughness:.3})),surface(1,2.7,crema('#d9a566','#b87b40',heart))),350,20],
+  mocca:[()=>group(
+    lathe(wall(.62,.84,2.35),mat('#fff',{map:drink([[0,'#1f0c05'],[.2,'#2c1208'],[.3,'#6b3516'],[.62,'#93562a'],[.74,'#d9ab78'],[1,'#f3dcbc']]),roughness:.22})),
+    at(glass(wall(.68,.93,2.6)),0,-.09),lathe(ring(.93,2.51,.024),mat('#fff',{roughness:.05,transparent:true,opacity:.65})),
+    lathe([[0,-.1],[.68,-.1],[.69,0]],mat('#cbbba6',{roughness:.05,transparent:true,opacity:.55})),
+    at(cream(.9,1.05),0,2.32),at(block(2),.42,3.05,.2,.9,.5,-.7),
+    [...Array(70)].map(()=>{ const a = Math.random()*tau, v = Math.random()*.7, r = .93*Math.pow(1-v,.72); return at(new T.Mesh(new T.BoxGeometry(.09,.025,.03),mat('#3a190b')),Math.sin(a)*r,2.34+1.05*Math.pow(v,.92),Math.cos(a)*r,Math.random()*3,Math.random()*3,Math.random()*3) })),285,10],
+  'i-choco':[()=>at(block(2),0,0,0,1,.4,.35),700,0], 'i-choco2':[()=>at(block(1),0,0,0,.6,-.7,-.3),800,0],
+  'i-grano':[()=>at(bean(),0,0,0,-.25,.35,.6),850,0], 'i-grano2':[()=>at(bean(),0,0,0,.5,-.5,-.7),850,0],
+  'i-frutilla':[()=>at(berry(),0,0,0,.35,.2,-.35),850,0], 'i-frutilla2':[()=>at(berry(),0,0,0,.5,.9,.6),850,0],
+  'i-naranja':[()=>at(group(citrus(.6)),0,0,0,.2,.6,.3),850,0], 'i-naranja2':[()=>at(group(citrus(.6)),0,0,0,-.5,-.35,.3),850,0],
+  'i-oblea':[()=>at(wafer(),0,0,0,.35,0,.6),620,0],
+  'i-crema':[()=>at(cream(.6,.95,1.6),0,-.4,0,.3,0,.3),800,0], 'i-crema2':[()=>at(cream(.6,.95,1.6),0,-.3,0,.7,0,-.5),800,0],
+  'i-cereza':[()=>at(cherry(),0,-.2,0,.1,0,-.3),900,0],
+}
+const sun = new T.DirectionalLight('#ffd9a0',2.6), key = new T.DirectionalLight('#fff3e2',1.2)
+sun.position.set(6,3.5,1.5); key.position.set(-4,5,7)
+for(const [name,[build,k,tilt,split]] of Object.entries(list)) for(const front of split ? [false,true] : [false]) {
+  const sc = new T.Scene(), h = S/2/k, cam = new T.OrthographicCamera(-h,h,h,-h,.1,60), a = tilt*PI/180
+  sc.environment = env; sc.environmentIntensity = .8
+  sc.add(sun,key)
+  const o = build(front); sc.add(o)
+  // Containers rest on the bottom margin; loose pieces are centred.
+  const cy = tilt ? h-.62-(name==='milkshake' ? .45 : 0)-(tilt>20 ? .35 : 0) : 0
+  cam.position.set(0,cy/Math.cos(a)*1+Math.sin(a)*30,Math.cos(a)*30); cam.lookAt(0,cy/Math.cos(a),0)
+  R.render(sc,cam)
+  const blob = await new Promise(ok=>R.domElement.toBlob(ok))
+  await fetch(`/guardar/${name}${front ? '-frente' : ''}`,{method:'POST',body:blob})
+}
+await fetch('/fin',{method:'POST'})
+</script>

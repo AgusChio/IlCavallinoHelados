@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#150b05">
+<meta name="robots" content="noindex">
+<link rel="icon" href="caballo.png">
+<title>Admin · Il Cavallino</title>
+<style>
+@font-face { font-family: Poppins; font-weight: 500; src: url(fuentes/poppins-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: Poppins; font-weight: 600; src: url(fuentes/poppins-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: Montserrat; font-weight: 700; src: url(fuentes/montserrat-latin-700-normal.woff2) format("woff2"); }
+:root { --fondo: #150b05; --panel: #21140b; --linea: #46301d; --texto: #fffaf0; --suave: #cdb99f; --oro: #e8b44e; --rojo: #ff8a70; color-scheme: dark; }
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+body { min-height: 100vh; background: var(--fondo); color: var(--texto); font: 500 16px/1.45 Poppins, system-ui, sans-serif; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; border: 1px solid var(--linea); border-radius: 10px; background: none; padding: 0 16px; min-height: 44px; font-weight: 600; }
+button:hover { border-color: var(--suave); }
+button:disabled { opacity: .6; cursor: default; }
+:focus-visible { outline: 3px solid var(--oro); outline-offset: 2px; }
+.principal { background: var(--oro); border-color: var(--oro); color: #231303; }
+.principal:hover { background: #f3c56a; border-color: #f3c56a; }
+label.campo { display: block; font-weight: 600; margin-bottom: 6px; }
+input[type=password] { width: 100%; height: 48px; padding: 0 14px; border: 1px solid #7d6247; border-radius: 10px; background: var(--fondo); }
+.error { color: var(--rojo); min-height: 24px; margin: 8px 0; }
+
+#ingreso { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+#ingreso form { width: 100%; max-width: 360px; }
+#ingreso img { display: block; height: 96px; margin-bottom: 24px; }
+h1 { font: 700 26px/1.2 Montserrat, sans-serif; margin-bottom: 24px; }
+#ingreso .principal { width: 100%; min-height: 48px; }
+
+header { display: flex; align-items: center; gap: 10px; max-width: 1080px; margin: auto; padding: 16px 20px; }
+header img { height: 40px; }
+header h1, header a, header button { white-space: nowrap; }
+header h1 { font-size: 20px; margin: 0 auto 0 0; }
+header a { color: var(--oro); font-weight: 600; padding: 10px 6px; text-underline-offset: 4px; }
+nav { position: sticky; top: 0; z-index: 2; background: var(--fondo); border-bottom: 1px solid var(--linea); }
+nav div { display: flex; max-width: 1080px; margin: auto; padding: 0 20px; gap: 24px; }
+nav button { border: 0; border-bottom: 3px solid transparent; border-radius: 0; padding: 0 2px; min-height: 52px; color: var(--suave); }
+nav button[aria-selected=true] { color: var(--texto); border-color: var(--oro); }
+main { max-width: 1080px; margin: auto; padding: 20px 20px 120px; }
+.resumen { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin-bottom: 20px; }
+.grupos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 28px 40px; align-items: start; }
+h2 { font: 700 17px/1.3 Montserrat, sans-serif; padding-bottom: 10px; border-bottom: 2px solid var(--oro); }
+.fila { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 7px 0; border-bottom: 1px solid var(--linea); }
+.fila .nombre { flex: 1; min-width: 0; font-weight: 600; }
+.fila small { display: block; color: var(--suave); font-weight: 500; font-size: 14px; }
+.fila.no .nombre > span { color: var(--suave); text-decoration: line-through; }
+.estado { flex: none; width: 116px; padding: 0 8px; font-size: 15px; }
+.fila.no .estado { background: var(--rojo); border-color: var(--rojo); color: #2b0a02; }
+.monto { flex: none; display: flex; align-items: center; width: 122px; height: 44px; border: 1px solid #7d6247; border-radius: 10px; background: var(--panel); padding-left: 12px; }
+.monto:focus-within { outline: 3px solid var(--oro); outline-offset: 1px; }
+.monto input { width: 100%; height: 100%; min-width: 0; border: 0; outline: 0; background: none; padding: 0 12px 0 6px; text-align: right; font-weight: 600; font-size: 17px; }
+.monto.cambio { border-color: var(--oro); color: var(--oro); }
+.monto.mal { border-color: var(--rojo); color: var(--rojo); }
+#guardar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; background: var(--panel); border-top: 1px solid var(--linea); padding: 14px 20px calc(14px + env(safe-area-inset-bottom)); }
+#guardar div { display: flex; align-items: center; gap: 10px; max-width: 1040px; margin: auto; }
+#guardar span { flex: 1; }
+#mensaje { position: fixed; left: 50%; bottom: 96px; z-index: 4; transform: translateX(-50%); width: max-content; max-width: calc(100% - 40px); padding: 12px 18px; border-radius: 10px; background: var(--texto); color: #231303; font-weight: 600; }
+#mensaje.malo { background: var(--rojo); }
+dialog { margin: auto; width: min(400px, calc(100% - 32px)); border: 1px solid var(--linea); border-radius: 14px; background: var(--panel); color: var(--texto); padding: 24px; }
+dialog::backdrop { background: rgba(0, 0, 0, .7); }
+dialog h2 { border: 0; font-size: 20px; }
+dialog .acciones { display: flex; justify-content: flex-end; gap: 10px; }
+@media (max-width: 560px) { header { flex-wrap: wrap; } header h1 { width: calc(100% - 60px); } header a { margin-right: auto; } }
+@media (max-width: 480px) { .estado { width: 98px; } .monto { width: 108px; } .fila { gap: 8px; } }
+</style>
+</head>
+<body>
+<section id="ingreso" hidden>
+  <form>
+    <img src="caballo.png" alt="Il Cavallino">
+    <h1>Precios y sabores</h1>
+    <label class="campo" for="clave">Clave</label>
+    <input id="clave" type="password" autocomplete="current-password" required>
+    <p class="error" role="alert"></p>
+    <button class="principal">Ingresar</button>
+  </form>
+</section>
+
+<div id="panel" hidden>
+  <header>
+    <img src="caballo.png" alt=""><h1>Il Cavallino</h1>
+    <a href="/" target="_blank">Ver tele</a>
+    <button id="cambiar">Cambiar clave</button>
+    <button id="salir">Salir</button>
+  </header>
+  <nav><div role="tablist">
+    <button role="tab" id="tab-sabores" aria-controls="sabores" aria-selected="true">Sabores</button>
+    <button role="tab" id="tab-precios" aria-controls="precios" aria-selected="false">Precios</button>
+  </div></nav>
+  <main>
+    <section id="sabores" role="tabpanel" aria-labelledby="tab-sabores"></section>
+    <section id="precios" role="tabpanel" aria-labelledby="tab-precios" hidden></section>
+  </main>
+  <div id="guardar" hidden><div><span></span><button id="descartar">Descartar</button><button id="confirmar" class="principal">Guardar</button></div></div>
+</div>
+<p id="mensaje" role="status" hidden></p>
+
+<dialog id="nueva">
+  <form method="dialog">
+    <h2>Cambiar clave</h2>
+    <label class="campo" for="clave2">Clave nueva (6 caracteres o más)</label>
+    <input id="clave2" type="password" autocomplete="new-password" minlength="6" maxlength="100" required>
+    <p class="error" role="alert"></p>
+    <div class="acciones"><button type="button">Cancelar</button><button class="principal">Cambiar clave</button></div>
+  </form>
+</dialog>
+
+<script src="catalogo.js"></script>
+<script>
+const $ = s => document.querySelector(s), {pantallas, items} = CATALOGO
+const pesos = n => n ? n.toLocaleString('es-AR', {useGrouping: 'always'}) : ''
+let estado, reloj
+
+async function pedir(url, datos) {
+  let r
+  try { r = await fetch(url, datos ? {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(datos)} : {}) }
+  catch { throw new Error('No hay conexión con el servidor. Probá de nuevo.') }
+  const b = await r.json().catch(() => ({}))
+  if (r.status === 401 && url !== 'api/entrar') mostrar(false)
+  if (!r.ok) throw new Error(b.error || 'Algo falló. Probá de nuevo.')
+  return b
+}
+function avisar(texto, malo) {
+  $('#mensaje').textContent = texto
+  $('#mensaje').className = malo ? 'malo' : ''
+  $('#mensaje').hidden = false
+  clearTimeout(reloj)
+  reloj = setTimeout(() => { $('#mensaje').hidden = true }, malo ? 6000 : 2500)
+}
+function nodo(tag, props = {}, ...hijos) { const e = Object.assign(document.createElement(tag), props); e.append(...hijos.filter(Boolean)); return e }
+const titulo = c => c.titulo.join(" ")
+
+for (const tipo of ['sabores', 'precios']) {
+  const grupos = nodo('div', {className: 'grupos'})
+  const resumen = nodo('div', {className: 'resumen'}, nodo('p'), nodo('button', {textContent: 'Marcar todo disponible', onclick: () => {
+    const lista = items.filter(it => it.tipo === tipo && estado.agotados.includes(it.id))
+    if (confirm(`¿Marcar como disponibles los ${lista.length} agotados?`)) cambiarEstado(Object.fromEntries(lista.map(it => [it.id, false])), 'Todo disponible en la tele')
+  }}))
+  for (const c of pantallas.filter(p => p.tipo === tipo).flatMap(p => p.columnas)) {
+    const g = nodo('section', {}, nodo('h2', {textContent: titulo(c)}))
+    for (const it of c.items) {
+      const completo = it.nombre + (it.detalle ? ', ' + it.detalle : '')
+      it.boton = nodo('button', {className: 'estado', onclick: () => {
+        const no = !estado.agotados.includes(it.id)
+        cambiarEstado({[it.id]: no}, `${completo}: ${no ? 'agotado' : 'disponible'}`)
+      }})
+      it.boton.setAttribute('aria-label', `${completo} agotado`)
+      if (it.precio) {
+        it.input = nodo('input', {inputMode: 'numeric', autocomplete: 'off', oninput: () => { it.input.value = pesos(leer(it)); revisar() }, onfocus: () => it.input.select(), onkeydown: e => { if (e.key === 'Enter') guardar() }})
+        it.input.setAttribute('aria-label', `Precio de ${completo}`)
+      }
+      it.fila = nodo('div', {className: 'fila'}, nodo('div', {className: 'nombre'}, nodo('span', {textContent: it.nombre}), it.detalle && nodo('small', {textContent: it.detalle})),
+        it.input && nodo('div', {className: 'monto'}, '$', it.input), it.boton)
+      g.append(it.fila)
+    }
+    grupos.append(g)
+  }
+  $('#' + tipo).append(resumen, grupos)
+}
+const conPrecio = items.filter(it => it.input)
+const leer = it => Number(it.input.value.replace(/\D/g, '').slice(0, 7))
+
+function pintar() {
+  for (const it of items) {
+    const no = estado.agotados.includes(it.id)
+    it.fila.classList.toggle('no', no)
+    it.boton.textContent = no ? 'Agotado' : 'Disponible'
+    it.boton.setAttribute('aria-pressed', no)
+  }
+  for (const tipo of ['sabores', 'precios']) {
+    const n = items.filter(it => it.tipo === tipo && estado.agotados.includes(it.id)).length
+    $(`#${tipo} .resumen p`).textContent = n ? `${n} ${n > 1 ? 'agotados' : 'agotado'}. En la tele ${n > 1 ? 'aparecen tachados' : 'aparece tachado'}.` : 'Todo disponible. Tocá un botón para marcarlo como agotado.'
+    $(`#${tipo} .resumen button`).hidden = !n
+  }
+}
+function revisar() {
+  const cambios = conPrecio.filter(it => leer(it) !== estado.precios[it.id])
+  for (const it of conPrecio) {
+    it.input.parentNode.classList.toggle('cambio', cambios.includes(it))
+    it.input.parentNode.classList.toggle('mal', !leer(it))
+  }
+  $('#guardar').hidden = !cambios.length
+  $('#guardar span').textContent = cambios.length === 1 ? '1 precio sin guardar' : `${cambios.length} precios sin guardar`
+  return cambios
+}
+function restaurar() { for (const it of conPrecio) it.input.value = pesos(estado.precios[it.id]); revisar() }
+
+async function cambiarEstado(agotados, texto) {
+  const antes = estado.agotados
+  estado.agotados = items.map(it => it.id).filter(id => id in agotados ? agotados[id] : antes.includes(id))
+  pintar()
+  try { estado.agotados = (await pedir('api/estado', {agotados})).agotados; avisar(texto) }
+  catch (e) { estado.agotados = antes; avisar(e.message, true) }
+  pintar()
+}
+async function guardar() {
+  const cambios = revisar(), mal = cambios.find(it => !leer(it))
+  if (!cambios.length) return
+  if (mal) { mal.input.focus(); return avisar(`Falta el precio de ${mal.nombre}.`, true) }
+  $('#confirmar').disabled = true
+  try {
+    estado = await pedir('api/estado', {precios: Object.fromEntries(cambios.map(it => [it.id, leer(it)]))})
+    restaurar(); pintar(); avisar('Precios actualizados en la tele')
+  } catch (e) { avisar(e.message, true) }
+  $('#confirmar').disabled = false
+}
+$('#confirmar').onclick = guardar
+$('#descartar').onclick = restaurar
+addEventListener('beforeunload', e => { if (estado && !$('#panel').hidden && revisar().length) e.preventDefault() })
+
+function ver(tipo) {
+  for (const t of ['sabores', 'precios']) { $('#' + t).hidden = t !== tipo; $('#tab-' + t).setAttribute('aria-selected', t === tipo) }
+}
+for (const t of ['sabores', 'precios']) $('#tab-' + t).onclick = () => ver(t)
+
+function mostrar(dentro) { $('#panel').hidden = !dentro; $('#ingreso').hidden = dentro; if (!dentro) $('#clave').focus() }
+async function abrir() { estado = await pedir('api/estado'); restaurar(); pintar(); mostrar(true) }
+
+$('#ingreso form').onsubmit = async e => {
+  e.preventDefault()
+  const error = $('#ingreso .error'), b = $('#ingreso button')
+  error.textContent = ''; b.disabled = true
+  try { await pedir('api/entrar', {clave: $('#clave').value}); $('#clave').value = ''; await abrir() }
+  catch (err) { error.textContent = err.message }
+  b.disabled = false
+}
+$('#salir').onclick = async () => {
+  if (revisar().length && !confirm('Hay precios sin guardar. ¿Salir igual?')) return
+  try { await pedir('api/salir', {}); restaurar(); mostrar(false) } catch (e) { avisar(e.message, true) }
+}
+$('#cambiar').onclick = () => { $('#clave2').value = ''; $('#nueva .error').textContent = ''; $('#nueva').showModal() }
+$('#nueva button[type=button]').onclick = () => $('#nueva').close()
+$('#nueva form').onsubmit = async e => {
+  e.preventDefault()
+  try { await pedir('api/clave', {clave: $('#clave2').value}); $('#nueva').close(); avisar('Clave cambiada') }
+  catch (err) { $('#nueva .error').textContent = err.message }
+}
+pedir('api/sesion').then(s => s.ok ? abrir() : mostrar(false)).catch(e => { mostrar(false); avisar(e.message, true) })
+</script>
+</body>
+</html>

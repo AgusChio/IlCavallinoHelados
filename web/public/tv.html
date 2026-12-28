@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0c0502">
+<title>Il Cavallino</title>
+<style>
+@font-face { font-family: Poppins; font-weight: 500; src: url(fuentes/poppins-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: Poppins; font-weight: 600; src: url(fuentes/poppins-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: Montserrat; font-weight: 700; src: url(fuentes/montserrat-latin-700-normal.woff2) format("woff2"); }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #0c0502; cursor: none; -webkit-user-select: none; user-select: none; }
+#tele { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; -webkit-transform-origin: 0 0; transform-origin: 0 0; color: #fffcf5; font-family: Poppins, Arial, sans-serif; }
+video { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+.columna { position: absolute; left: 0; top: 0; opacity: 0; }
+.titulo { position: absolute; font: 700 35px/43px Montserrat, Arial, sans-serif; text-transform: uppercase; white-space: nowrap; border-bottom: 2px solid #c59942; padding-bottom: 14px; }
+.item { position: absolute; height: 80px; margin-top: -40px; display: flex; align-items: center; transition: color .28s; }
+.barra { position: absolute; left: 0; top: 7px; width: 5px; height: 66px; background: #e8b44e; -webkit-transform: scaleY(0); transform: scaleY(0); transition: -webkit-transform .28s, transform .28s; }
+.nombre { flex: none; font-weight: 600; font-size: 35px; line-height: 40px; white-space: nowrap; transition: -webkit-transform .28s, transform .28s; }
+.detalle { display: block; font-weight: 500; font-size: 25px; line-height: 28px; opacity: .8; }
+.puntos { flex: 1; height: 3px; margin: 20px 14px 0 22px; opacity: .42; background: radial-gradient(circle at 1.5px 1.5px, #e8b44e 1.4px, transparent 1.6px) right top / 11px 3px repeat-x; }
+.precio { flex: none; font-weight: 600; font-size: 36px; white-space: nowrap; }
+.sabores .nombre { font-size: 41px; line-height: 46px; }
+.activo { color: #e8b44e; }
+.activo .barra { -webkit-transform: none; transform: none; }
+.activo .nombre { -webkit-transform: translateX(20px); transform: translateX(20px); }
+.sabores .barra { top: 14px; height: 52px; }
+.aviso { display: none; font-weight: 600; letter-spacing: 1.5px; color: #ff8a70; }
+.agotado .texto { opacity: .42; text-decoration: line-through; }
+.agotado .detalle { opacity: .42; }
+.agotado .aviso { display: block; }
+.agotado .puntos { opacity: .2; }
+.precios .aviso { font-size: 27px; }
+.precios .agotado .precio { display: none; }
+.sabores .aviso { font-size: 22px; line-height: 26px; }
+#ampliar { position: absolute; left: 50%; bottom: 60px; width: 760px; margin-left: -380px; padding: 24px; border: 2px solid #e8b44e; border-radius: 16px; background: #1b0e06; color: #fffcf5; font: 600 32px Poppins, Arial, sans-serif; opacity: 0; visibility: hidden; transition: opacity .3s, visibility .3s; }
+#ampliar.ver { opacity: 1; visibility: visible; }
+</style>
+</head>
+<body>
+<div id="tele">
+  <video id="video" src="fondo.mp4" muted autoplay loop playsinline webkit-playsinline preload="auto" disablepictureinpicture></video>
+  <button id="ampliar">Presioná OK para pantalla completa</button>
+</div>
+<script src="catalogo.js"></script>
+<script>
+// Plain ES5 on purpose: TV browsers are often several years old.
+(function () {
+  var C = window.CATALOGO, tele = document.getElementById('tele'), video = document.getElementById('video'), boton = document.getElementById('ampliar')
+  var agotados = {}, version = null, activo = null, columnas = []
+
+  function crear(tag, clase, texto, padre) {
+    var e = document.createElement(tag)
+    e.className = clase
+    if (texto) e.textContent = texto
+    padre.appendChild(e)
+    return e
+  }
+  C.pantallas.forEach(function (p, pi) {
+    p.columnas.forEach(function (c) {
+      var col = crear('div', 'columna ' + p.tipo, '', tele), t = crear('div', 'titulo', '', col)
+      c.titulo.forEach(function (linea) { crear('div', '', linea, t) })
+      t.style.left = c.x + 'px'; t.style.width = c.w + 'px'
+      t.style.top = c.y - 34 - (c.titulo.length - 1) * 43 + 'px'
+      c.items.forEach(function (it) {
+        var e = crear('div', 'item', '', col)
+        e.style.left = c.x + 'px'; e.style.width = c.w + 'px'; e.style.top = it.y + 'px'
+        crear('div', 'barra', '', e)
+        var n = crear('div', 'nombre', '', e)
+        crear('span', 'texto', it.nombre, n)
+        if (it.detalle) crear('span', 'detalle', it.detalle, n)
+        if (it.precio) { crear('div', 'puntos', '', e); it.ePrecio = crear('div', 'precio', '', e) }
+        crear('div', 'aviso', 'AGOTADO', it.precio ? e : n)
+        it.e = e
+      })
+      columnas.push({e: col, pantalla: pi, derecha: c.x > 500, alfa: -1})
+    })
+  })
+
+  function pesos(n) { return '$ ' + String(n).replace(/\B(?=(\d{3})+$)/g, '.') }
+  function aplicar(s) {
+    agotados = {}
+    s.agotados.forEach(function (id) { agotados[id] = true })
+    C.items.forEach(function (it) {
+      if (it.ePrecio) it.ePrecio.textContent = pesos(s.precios[it.id] || it.precio)
+      it.e.classList[agotados[it.id] ? 'add' : 'remove']('agotado')
+    })
+  }
+  function consultar() {
+    var x = new XMLHttpRequest()
+    x.open('GET', 'api/estado?' + Date.now())
+    x.timeout = 8000
+    x.onload = function () {
+      if (x.status !== 200) return
+      var s
+      try { s = JSON.parse(x.responseText) } catch (e) { return }
+      if (version && version !== s.version) { location.reload(); return }
+      version = s.version
+      aplicar(s)
+      try { localStorage.setItem('estado', x.responseText) } catch (e) {}
+    }
+    x.onloadend = function () { if (x.status !== 404) setTimeout(consultar, 3000) } // 404: static hosting, without admin.
+    x.send()
+  }
+  var guardado = null
+  try { guardado = JSON.parse(localStorage.getItem('estado')) } catch (e) {}
+  aplicar(guardado || {precios: {}, agotados: []})
+  consultar()
+
+  function suave(t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t) }
+  function pantallaEn(t) {
+    for (var i = 0; i < C.pantallas.length; i++) if (t < C.pantallas[i].fin) return i
+    return 0
+  }
+  function itemEn(t) {
+    for (var i = 0; i < C.items.length; i++) if (t >= C.items[i].desde && t < C.items[i].hasta) return i
+    return -1
+  }
+  // Where to continue when what comes next is sold out: next available item, or the horse.
+  function salto(t) {
+    var i = itemEn(t + .06)
+    if (i < 0 || !agotados[C.items[i].id]) return null
+    var p = C.items[i].pantalla
+    while (i < C.items.length && C.items[i].pantalla === p && agotados[C.items[i].id]) i++
+    return i < C.items.length && C.items[i].pantalla === p ? C.items[i].desde : C.pantallas[p].caballo
+  }
+  function dibujar() {
+    var t = video.currentTime, s = video.seeking || video.readyState < 2 ? null : salto(t)
+    if (s !== null) { video.currentTime = s + .008; t = s + .008 }
+    var p = pantallaEn(t), h = t - C.pantallas[p].caballo, sig = (p + 1) % C.pantallas.length
+    columnas.forEach(function (c) {
+      var a = 0
+      if (c.pantalla === p) a = h < 0 ? 1 : 1 - suave((h - (c.derecha ? .75 : 1.5)) / .45)
+      else if (c.pantalla === sig && h > 0) a = suave((h - (c.derecha ? 2 : 2.45)) / .6)
+      if (Math.abs(a - c.alfa) > .004) { c.alfa = a; c.e.style.opacity = a; c.e.style.visibility = a > .004 ? 'visible' : 'hidden' }
+    })
+    var i = itemEn(t), it = i < 0 || agotados[C.items[i].id] ? null : C.items[i]
+    if (it !== activo) {
+      if (activo) activo.e.classList.remove('activo')
+      if (it) it.e.classList.add('activo')
+      activo = it
+    }
+    requestAnimationFrame(dibujar)
+  }
+  requestAnimationFrame(dibujar)
+
+  // Fill the whole screen; only very different shapes keep their proportion.
+  function ajustar() {
+    var w = window.innerWidth, h = window.innerHeight, x = w / 1920, y = h / 1080, dx = 0, dy = 0
+    if (Math.max(x / y, y / x) > 1.15) { x = y = Math.min(x, y); dx = (w - 1920 * x) / 2; dy = (h - 1080 * y) / 2 }
+    tele.style.webkitTransform = tele.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(' + x + ',' + y + ')'
+  }
+  window.addEventListener('resize', ajustar)
+  ajustar()
+
+  function reproducir() { var r = video.play(); if (r && r.catch) r.catch(function () {}) }
+  video.muted = true
+  reproducir()
+  video.addEventListener('canplay', reproducir)
+  var ultimo = -1
+  setInterval(function () { // Recovers if the browser pauses or the connection drops.
+    if (video.error) { video.load(); reproducir() }
+    else if (video.paused || video.currentTime === ultimo) reproducir()
+    ultimo = video.currentTime
+  }, 2000)
+
+  function despierta() {
+    if (navigator.wakeLock && document.visibilityState === 'visible') navigator.wakeLock.request('screen').catch(function () {})
+  }
+  document.addEventListener('visibilitychange', function () { despierta(); reproducir() })
+  despierta()
+
+  var raiz = document.documentElement, pedir = raiz.requestFullscreen || raiz.webkitRequestFullscreen, reloj
+  function completa() {
+    return document.fullscreenElement || document.webkitFullscreenElement || (window.matchMedia && matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches) || (window.innerHeight >= screen.height - 2 && window.innerWidth >= screen.width - 2)
+  }
+  function avisar() {
+    if (!pedir || completa()) return
+    boton.className = 'ver'
+    clearTimeout(reloj)
+    reloj = setTimeout(function () { boton.className = '' }, 8000)
+  }
+  function ampliar() {
+    boton.className = ''
+    reproducir(); despierta()
+    if (pedir && !completa()) { var r = pedir.call(raiz); if (r && r.catch) r.catch(function () {}) }
+  }
+  document.addEventListener('click', ampliar)
+  document.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.keyCode === 13) { e.preventDefault(); ampliar() } else avisar() })
+  document.addEventListener('mousemove', avisar)
+  setTimeout(avisar, 800)
+})()
+</script>
+</body>
+</html>
