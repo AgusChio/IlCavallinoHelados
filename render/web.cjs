@@ -16,7 +16,7 @@ function encoder(name,t0,t1) {
   const keys = pantallas.flatMap(p=>[...p.columnas.flatMap(c=>c.items.map(it=>it.desde)),p.caballo]).filter(t=>t>=t0-.001 && t<t1-.001).map(t=>Math.max(0,t-t0).toFixed(4)).join()
   const ff = spawn('node_modules/@ffmpeg-installer/win32-x64/ffmpeg.exe',['-loglevel','error','-f','rawvideo','-pix_fmt','rgba','-s',`${W}x${H}`,'-r',String(fps),'-i','pipe:0',
     '-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709',
-    '-c:v','libx264','-profile:v','high','-level','4.0','-crf','19','-preset','medium','-bf','2','-refs','3','-maxrate','7M','-bufsize','7M','-g','60','-force_key_frames',keys,
+    '-c:v','libx264','-profile:v','high','-level','4.0','-crf','22','-preset','medium','-bf','2','-refs','3','-maxrate','4M','-bufsize','4M','-g','60','-force_key_frames',keys,
     '-movflags','+faststart','-y',`${pub}/video-${name}.mp4`],{stdio:['pipe','inherit','inherit']})
   const done = once(ff,'close')
   return {
