@@ -38,25 +38,24 @@ video, #foto { position: absolute; left: 0; top: 0; width: 100%; height: 100%; o
 .precios .aviso { font-size: 27px; }
 .precios .agotado .precio { display: none; }
 .sabores .aviso { font-size: 22px; line-height: 26px; }
-#ampliar { position: absolute; left: 50%; bottom: 60px; width: 760px; margin-left: -380px; padding: 24px; border: 0; border-radius: 16px; background: #2a1207; color: #fff; font: 600 32px Poppins, Arial, sans-serif; opacity: 0; visibility: hidden; transition: opacity .3s, visibility .3s; }
-#ampliar.ver { opacity: 1; visibility: visible; }
 </style>
 </head>
 <body>
 <video id="video" muted autoplay loop playsinline webkit-playsinline preload="auto" disablepictureinpicture></video>
 <img id="foto" alt="">
 <div id="tele">
-  <button id="ampliar">Presioná OK para pantalla completa</button>
 </div>
 <script src="catalogo.js"></script>
 <script>
 // Plain ES5 on purpose: TV browsers are often several years old.
 (function () {
-  var C = window.CATALOGO, tele = document.getElementById('tele'), video = document.getElementById('video'), boton = document.getElementById('ampliar')
+  var EDICION = 5 // Raise it on every release: open screens reload by themselves.
+  var C = window.CATALOGO, tele = document.getElementById('tele'), video = document.getElementById('video')
   var foto = document.getElementById('foto')
   // /precios, /sabores1 and /sabores2 repeat one screen, with its own video; the root goes through all of them.
-  var pagina = location.pathname.split('/').pop().replace('.html', ''), solo = -1
+  var pagina = (location.pathname.toLowerCase().split('/').filter(Boolean).pop() || '').replace('.html', ''), solo = -1
   C.pantallas.forEach(function (p, i) { if (p.url === pagina) solo = i })
+  if (solo >= 0) document.title = C.pantallas[solo].nombre + ' · Il Cavallino'
   var inicio = solo < 0 ? 0 : C.pantallas[solo].inicio, largo = solo < 0 ? C.duracion : C.pantallas[solo].fin - inicio
   var agotados = {}, version = null, activo = null, columnas = []
 
@@ -219,30 +218,31 @@ video, #foto { position: absolute; left: 0; top: 0; width: 100%; height: 100%; o
   document.addEventListener('visibilitychange', function () { avance = previo = Date.now(); despierta(); reproducir() })
   despierta()
 
-  var raiz = document.documentElement, pedir = raiz.requestFullscreen || raiz.webkitRequestFullscreen || raiz.webkitRequestFullScreen || raiz.mozRequestFullScreen, espera, quieto
+  var raiz = document.documentElement, pedir = raiz.requestFullscreen || raiz.webkitRequestFullscreen || raiz.webkitRequestFullScreen || raiz.mozRequestFullScreen, quieto
   function completa() {
     return document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || (window.matchMedia && matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches) || (window.innerHeight >= screen.height - 2 && window.innerWidth >= screen.width - 2)
   }
-  function avisar() {
-    if (!pedir || completa()) return
-    boton.className = 'ver'
-    clearTimeout(espera)
-    espera = setTimeout(function () { boton.className = '' }, 8000)
-  }
   function ampliar() {
-    boton.className = ''
     reproducir(); despierta()
     if (pedir && !completa()) { var r = pedir.call(raiz); if (r && r.catch) r.catch(function () {}) }
   }
   document.addEventListener('click', ampliar)
-  document.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.keyCode === 13) { e.preventDefault(); ampliar() } else avisar() })
+  document.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.keyCode === 13) { e.preventDefault(); ampliar() } })
   document.addEventListener('mousemove', function () {
     raiz.className = ''
     clearTimeout(quieto)
     quieto = setTimeout(function () { raiz.className = 'quieto' }, 4000)
-    avisar()
   })
-  setTimeout(avisar, 800)
+
+  setInterval(function () {
+    var x = new XMLHttpRequest()
+    x.open('GET', location.pathname + '?' + Date.now())
+    x.onload = function () {
+      var m = x.status === 200 && /EDICION = ([0-9]+)/.exec(x.responseText)
+      if (m && Number(m[1]) !== EDICION) location.replace(location.pathname + '?v=' + m[1])
+    }
+    x.send()
+  }, 300000)
 
   if (location.search === '?info') { // What to photograph when something fails on a TV.
     var info = crear('div', '', '', document.body)
