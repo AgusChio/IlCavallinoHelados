@@ -5,32 +5,31 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#fff6e6">
+<meta name="theme-color" content="#fff4de">
 <title>Il Cavallino</title>
 <style>
 @font-face { font-family: Poppins; font-weight: 500; src: url(fuentes/poppins-latin-500-normal.woff2) format("woff2"), url(fuentes/poppins-latin-500-normal.woff) format("woff"); }
 @font-face { font-family: Poppins; font-weight: 600; src: url(fuentes/poppins-latin-600-normal.woff2) format("woff2"), url(fuentes/poppins-latin-600-normal.woff) format("woff"); }
-@font-face { font-family: Montserrat; font-weight: 700; src: url(fuentes/montserrat-latin-700-normal.woff2) format("woff2"), url(fuentes/montserrat-latin-700-normal.woff) format("woff"); }
+@font-face { font-family: "Red Hat Display"; font-weight: 800; src: url(fuentes/red-hat-display-latin-800-normal.woff2) format("woff2"); }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html, body { width: 100%; height: 100%; overflow: hidden; background: #fff6e6; -moz-user-select: none; -webkit-user-select: none; user-select: none; }
-#tele { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; -webkit-transform-origin: 0 0; transform-origin: 0 0; color: #4a2511; font-family: Poppins, Arial, sans-serif; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #fff4de; -moz-user-select: none; -webkit-user-select: none; user-select: none; }
+#tele { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; -webkit-transform-origin: 0 0; transform-origin: 0 0; color: #2a1207; font-family: Poppins, Arial, sans-serif; }
 html.quieto, html.quieto * { cursor: none; }
 video, #foto { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: fill; }
 #foto { visibility: hidden; }
 #info { position: absolute; left: 0; top: 0; z-index: 9; padding: 16px; background: #000; color: #fff; font: 20px/1.5 monospace; white-space: pre-wrap; }
 .columna { position: absolute; left: 0; top: 0; opacity: 0; }
-.titulo { position: absolute; font: 700 35px/43px Montserrat, Arial, sans-serif; text-transform: uppercase; white-space: nowrap; border-bottom: 3px solid #f3a3b6; padding-bottom: 14px; }
-.item { position: absolute; height: 80px; margin-top: -40px; display: flex; align-items: center; transition: color .28s; }
-.barra { position: absolute; left: 0; top: 7px; width: 6px; height: 66px; border-radius: 3px; background: #c8245a; -webkit-transform: scaleY(0); transform: scaleY(0); transition: -webkit-transform .28s, transform .28s; }
-.nombre { flex: none; font-weight: 600; font-size: 35px; line-height: 40px; white-space: nowrap; transition: -webkit-transform .28s, transform .28s; }
+.titulo { position: absolute; font: 800 38px/43px "Red Hat Display", Arial, sans-serif; text-transform: uppercase; white-space: nowrap; border-bottom: 5px solid #ffb92e; padding-bottom: 10px; }
+.sabores .titulo { font-size: 51px; line-height: 54px; border-width: 7px; padding-bottom: 14px; }
+.item { position: absolute; height: 80px; margin-top: -40px; display: flex; align-items: center; z-index: 0; }
+.item:before, .nombre:before { content: ""; position: absolute; z-index: -1; left: -22px; right: -22px; top: 50%; height: 76px; margin-top: -38px; border-radius: 38px; background: #ffb92e; opacity: 0; -webkit-transform: scale(.94, .6); transform: scale(.94, .6); transition: opacity .25s, -webkit-transform .28s, transform .28s; }
+.precios .nombre:before, .sabores .item:before { display: none; }
+.nombre { flex: none; font-weight: 600; font-size: 35px; line-height: 40px; white-space: nowrap; position: relative; z-index: 0; -webkit-transform-origin: 0 50%; transform-origin: 0 50%; transition: -webkit-transform .28s, transform .28s; }
 .detalle { display: block; font-weight: 500; font-size: 25px; line-height: 28px; opacity: .8; }
 .puntos { flex: 1; height: 3px; margin: 20px 14px 0 22px; opacity: .5; background: radial-gradient(circle at 1.5px 1.5px, #a8653c 1.4px, transparent 1.6px) right top / 11px 3px repeat-x; }
 .precio { flex: none; font-weight: 600; font-size: 36px; white-space: nowrap; }
-.sabores .nombre { font-size: 41px; line-height: 46px; }
-.activo { color: #c8245a; }
-.activo .barra { -webkit-transform: none; transform: none; }
-.activo .nombre { -webkit-transform: translateX(20px); transform: translateX(20px); }
-.sabores .barra { top: 14px; height: 52px; }
+.sabores .nombre { font-size: 46px; line-height: 50px; }
+.activo:before, .activo .nombre:before { opacity: 1; -webkit-transform: none; transform: none; }
 .aviso { display: none; font-weight: 600; letter-spacing: 1.5px; color: #a63d12; }
 .agotado .texto { opacity: .5; text-decoration: line-through; }
 .agotado .detalle { opacity: .5; }
@@ -39,7 +38,7 @@ video, #foto { position: absolute; left: 0; top: 0; width: 100%; height: 100%; o
 .precios .aviso { font-size: 27px; }
 .precios .agotado .precio { display: none; }
 .sabores .aviso { font-size: 22px; line-height: 26px; }
-#ampliar { position: absolute; left: 50%; bottom: 60px; width: 760px; margin-left: -380px; padding: 24px; border: 0; border-radius: 16px; background: #c8245a; color: #fff; font: 600 32px Poppins, Arial, sans-serif; opacity: 0; visibility: hidden; transition: opacity .3s, visibility .3s; }
+#ampliar { position: absolute; left: 50%; bottom: 60px; width: 760px; margin-left: -380px; padding: 24px; border: 0; border-radius: 16px; background: #2a1207; color: #fff; font: 600 32px Poppins, Arial, sans-serif; opacity: 0; visibility: hidden; transition: opacity .3s, visibility .3s; }
 #ampliar.ver { opacity: 1; visibility: visible; }
 </style>
 </head>
@@ -73,11 +72,10 @@ video, #foto { position: absolute; left: 0; top: 0; width: 100%; height: 100%; o
       var col = crear('div', 'columna ' + p.tipo, '', tele), t = crear('div', 'titulo', '', col)
       c.titulo.forEach(function (linea) { crear('div', '', linea, t) })
       t.style.left = c.x + 'px'; t.style.width = c.w + 'px'
-      t.style.top = c.y - 34 - (c.titulo.length - 1) * 43 + 'px'
+      t.style.top = c.y - 34 - (c.titulo.length - 1) * (p.tipo === 'sabores' ? 54 : 43) + 'px'
       c.items.forEach(function (it) {
         var e = crear('div', 'item', '', col)
         e.style.left = c.x + 'px'; e.style.width = c.w + 'px'; e.style.top = it.y + 'px'
-        crear('div', 'barra', '', e)
         var n = crear('div', 'nombre', '', e)
         crear('span', 'texto', it.nombre, n)
         if (it.detalle) crear('span', 'detalle', it.detalle, n)
@@ -145,7 +143,7 @@ video, #foto { position: absolute; left: 0; top: 0; width: 100%; height: 100%; o
     fotoId = id
     var im = new Image()
     im.onload = function () { if (id === fotoId) { foto.src = im.src; if (fotos) foto.style.visibility = 'visible' } }
-    im.src = 'fotos/' + id + '.jpg?crema'
+    im.src = 'fotos/' + id + '.jpg?3'
   }
   function tiempo() {
     var ahora = Date.now(), v = video.currentTime + inicio, d = v - vt, s
@@ -173,8 +171,8 @@ video, #foto { position: absolute; left: 0; top: 0; width: 100%; height: 100%; o
     var p = pantallaEn(t), h = t - C.pantallas[p].caballo, sig = solo < 0 ? (p + 1) % C.pantallas.length : p
     columnas.forEach(function (c) {
       var a = 0
-      if (c.pantalla === p) a = h < 0 ? 1 : 1 - suave((h - (c.derecha ? .75 : 1.5)) / .45)
-      if (c.pantalla === sig && h > 0) a = Math.max(a, suave((h - (c.derecha ? 2 : 2.45)) / .6))
+      if (c.pantalla === p) a = h < 0 ? 1 : 1 - suave((h - (c.derecha ? 1.35 : 1.95)) / .45)
+      if (c.pantalla === sig && h > 0) a = Math.max(a, suave((h - (c.derecha ? 2.55 : 3)) / .45))
       if (Math.abs(a - c.alfa) > .004) { c.alfa = a; c.e.style.opacity = a; c.e.style.visibility = a > .004 ? 'visible' : 'hidden' }
     })
     var i = itemEn(t), it = i < 0 || agotados[C.items[i].id] ? null : C.items[i]
@@ -202,7 +200,7 @@ video, #foto { position: absolute; left: 0; top: 0; width: 100%; height: 100%; o
   ajustar()
 
   function reproducir() { var r = video.play(); if (r && r.catch) r.catch(function () {}) }
-  var archivo = 'video-' + (solo < 0 ? 'todo' : pagina) + '.mp4', intentos = 0, cargado = 0
+  var archivo = 'video-' + (solo < 0 ? 'todo' : pagina) + '.mp4?3', intentos = 0, cargado = 0
   function cargar() { cargado = Date.now(); video.src = archivo; video.load(); reproducir() }
   video.muted = true
   video.addEventListener('canplay', reproducir)

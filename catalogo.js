@@ -3,7 +3,7 @@
 (function (root) {
   var CABALLO = 3.5
   function sabores(titulo, x, w, nombres) {
-    return {titulo: titulo, x: x, w: w, y: 150, fila: 246, paso: 94, items: nombres.map(function (n) { return {nombre: n} })}
+    return {titulo: titulo, x: x, w: w, y: 140, fila: 251, paso: 95, items: nombres.map(function (n) { return {nombre: n} })}
   }
   var pantallas = [
     {id: 'precios', url: 'precios', tipo: 'precios', nombre: 'Precios', paso: 2.6, columnas: [
@@ -29,11 +29,11 @@
         {id: 'latte', nombre: 'Latte', precio: 5000},
         {id: 'mocca', nombre: 'Mocca', precio: 5000}]}]},
     {id: 'cremas', url: 'sabores1', tipo: 'sabores', nombre: 'Cremas y frutales', paso: 2.3, columnas: [
-      sabores(['Cremas', 'y mousses'], 88, 500, ['Americana', 'Vainilla', 'Crema rusa', 'Cielo', 'Coco', 'Higo a la crema', 'Frutilla a la crema', 'Mousse de durazno', 'Mousse de limón']),
-      sabores(['Frutales'], 688, 480, ['Frutilla', 'Frutos del bosque', 'Cereza', 'Sandía', 'Mango', 'Naranja', 'Pomelo', 'Ananá', 'Limón'])]},
+      sabores(['Cremas', 'y mousses'], 90, 500, ['Americana', 'Vainilla', 'Crema rusa', 'Cielo', 'Coco', 'Higo a la crema', 'Frutilla a la crema', 'Mousse de durazno', 'Mousse de limón']),
+      sabores(['Frutales'], 680, 440, ['Frutilla', 'Frutos del bosque', 'Cereza', 'Sandía', 'Mango', 'Naranja', 'Pomelo', 'Ananá', 'Limón'])]},
     {id: 'chocolates', url: 'sabores2', tipo: 'sabores', nombre: 'Chocolates y dulce de leche', paso: 2.3, columnas: [
-      sabores(['Chocolates', 'y granizados'], 62, 470, ['Chocolate', 'Chocolate italiano', 'Chocolate suizo', 'Chocolate blanco', 'Gianduia', 'Tiramisú', 'Oreo', 'Granizado', 'Menta granizada']),
-      sabores(['Dulce de leche', 'y frutos secos'], 596, 580, ['Dulce de leche', 'Dulce de leche granizado', 'Dulce de leche con nuez', 'Flan con dulce de leche', 'Banana con dulce de leche', 'Tramontana', 'Almendrado', 'Pistacho', 'Cayote con nuez'])]}]
+      sabores(['Chocolates', 'y granizados'], 64, 430, ['Chocolate', 'Chocolate italiano', 'Chocolate suizo', 'Chocolate blanco', 'Gianduia', 'Tiramisú', 'Oreo', 'Granizado', 'Menta granizada']),
+      sabores(['Dulce de leche', 'y frutos secos'], 590, 610, ['Dulce de leche', 'Dulce de leche granizado', 'Dulce de leche con nuez', 'Flan con dulce de leche', 'Banana con dulce de leche', 'Tramontana', 'Almendrado', 'Pistacho', 'Cayote con nuez'])]}]
 
   var items = [], t = 0
   pantallas.forEach(function (p, pi) {
