@@ -11,6 +11,7 @@ const DAYS = 30, boot = Date.now().toString(36)
 const byId = new Map(items.map(it => [it.id, it]))
 
 const data = fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, 'utf8')) : {precios: {}, agotados: {}}
+data.descuentos ??= {}
 function save() {
   fs.writeFileSync(FILE + '.tmp', JSON.stringify(data, null, 2))
   fs.renameSync(FILE + '.tmp', FILE)
@@ -60,6 +61,7 @@ function failed(ip) {
 const state = () => ({
   version: boot,
   precios: Object.fromEntries(items.filter(it => it.precio).map(it => [it.id, data.precios[it.id] ?? it.precio])),
+  descuentos: Object.fromEntries(items.filter(it => it.precio).map(it => [it.id, data.descuentos[it.id] ?? it.descuento ?? 0])),
   agotados: items.filter(it => data.agotados[it.id]).map(it => it.id),
 })
 function json(res, code, body, headers = {}) {
@@ -94,11 +96,13 @@ async function api(req, res, url) {
     setKey(b.clave)
     return json(res, 200, {ok: true}, {'set-cookie': session(req)})
   }
-  if (route === 'POST /api/estado') { // {precios:{id:numero}, agotados:{id:bool}}: only what changes.
-    const prices = Object.entries(b.precios || {}), out = Object.entries(b.agotados || {})
+  if (route === 'POST /api/estado') { // {precios:{id:numero}, descuentos:{id:porcentaje}, agotados:{id:bool}}: only what changes.
+    const prices = Object.entries(b.precios || {}), offers = Object.entries(b.descuentos || {}), out = Object.entries(b.agotados || {})
     for (const [id, v] of prices) if (!byId.get(id)?.precio || !Number.isInteger(v) || v < 1 || v > 9999999) return json(res, 400, {error: `Revisá el precio de ${byId.get(id)?.nombre || id}.`})
+    for (const [id, v] of offers) if (!byId.get(id)?.precio || !Number.isInteger(v) || v < 0 || v > 90) return json(res, 400, {error: `El descuento de ${byId.get(id)?.nombre || id} tiene que ser entre 0 y 90%.`})
     for (const [id, v] of out) if (!byId.has(id) || typeof v !== 'boolean') return json(res, 400, {error: 'Producto desconocido.'})
     for (const [id, v] of prices) data.precios[id] = v
+    for (const [id, v] of offers) data.descuentos[id] = v
     for (const [id, v] of out) if (v) data.agotados[id] = true; else delete data.agotados[id]
     save()
     return json(res, 200, state())

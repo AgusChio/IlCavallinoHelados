@@ -58,6 +58,9 @@ h2 { font: 700 17px/1.3 Montserrat, sans-serif; padding-bottom: 10px; border-bot
 .monto input { width: 100%; height: 100%; min-width: 0; border: 0; outline: 0; background: none; padding: 0 12px 0 6px; text-align: right; font-weight: 600; font-size: 17px; }
 .monto.cambio { border-color: var(--oro); color: var(--oro); }
 .monto.mal { border-color: var(--rojo); color: var(--rojo); }
+.monto.desc { width: 112px; white-space: nowrap; padding: 0 12px 0 0; }
+.monto.desc input { padding: 0 6px; }
+.fila .final { color: var(--oro); font-weight: 600; }
 #guardar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; background: var(--panel); border-top: 1px solid var(--linea); padding: 14px 20px calc(14px + env(safe-area-inset-bottom)); }
 #guardar div { display: flex; align-items: center; gap: 10px; max-width: 1040px; margin: auto; }
 #guardar span { flex: 1; }
@@ -68,7 +71,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .7); }
 dialog h2 { border: 0; font-size: 20px; }
 dialog .acciones { display: flex; justify-content: flex-end; gap: 10px; }
 @media (max-width: 560px) { header { flex-wrap: wrap; } header h1 { width: calc(100% - 60px); } }
-@media (max-width: 480px) { .estado { width: 98px; } .monto { width: 108px; } .fila { gap: 8px; } }
+@media (max-width: 480px) { .estado { width: 98px; } .monto { width: 108px; } .fila { gap: 8px; } #precios .fila { flex-wrap: wrap; } #precios .fila .nombre { flex-basis: 100%; } #precios .estado { margin-left: auto; } }
 </style>
 </head>
 <body>
@@ -114,7 +117,7 @@ dialog .acciones { display: flex; justify-content: flex-end; gap: 10px; }
 
 <script src="catalogo.js"></script>
 <script>
-const $ = s => document.querySelector(s), {pantallas, items} = CATALOGO
+const $ = s => document.querySelector(s), {pantallas, items, conDescuento} = CATALOGO
 const pesos = n => n ? n.toLocaleString('es-AR', {useGrouping: 'always'}) : ''
 let estado, reloj
 
@@ -155,9 +158,12 @@ for (const tipo of ['sabores', 'precios']) {
       if (it.precio) {
         it.input = nodo('input', {inputMode: 'numeric', autocomplete: 'off', oninput: () => { it.input.value = pesos(leer(it)); revisar() }, onfocus: () => it.input.select(), onkeydown: e => { if (e.key === 'Enter') guardar() }})
         it.input.setAttribute('aria-label', `Precio de ${completo}`)
+        it.desc = nodo('input', {inputMode: 'numeric', autocomplete: 'off', placeholder: '0', oninput: () => { it.desc.value = leerDesc(it) || ''; revisar() }, onfocus: () => it.desc.select(), onkeydown: e => { if (e.key === 'Enter') guardar() }})
+        it.desc.setAttribute('aria-label', `Porcentaje de descuento de ${completo}`)
+        it.final = nodo('small', {className: 'final'})
       }
-      it.fila = nodo('div', {className: 'fila'}, nodo('div', {className: 'nombre'}, nodo('span', {textContent: it.nombre}), it.detalle && nodo('small', {textContent: it.detalle})),
-        it.input && nodo('div', {className: 'monto'}, '$', it.input), it.boton)
+      it.fila = nodo('div', {className: 'fila'}, nodo('div', {className: 'nombre'}, nodo('span', {textContent: it.nombre}), it.detalle && nodo('small', {textContent: it.detalle}), it.final),
+        it.input && nodo('div', {className: 'monto'}, '$', it.input), it.desc && nodo('div', {className: 'monto desc'}, it.desc, '% OFF'), it.boton)
       g.append(it.fila)
     }
     grupos.append(g)
@@ -166,6 +172,8 @@ for (const tipo of ['sabores', 'precios']) {
 }
 const conPrecio = items.filter(it => it.input)
 const leer = it => Number(it.input.value.replace(/\D/g, '').slice(0, 7))
+
+const leerDesc = it => Number(it.desc.value.replace(/\D/g, '').slice(0, 2))
 
 function pintar() {
   for (const it of items) {
@@ -181,16 +189,20 @@ function pintar() {
   }
 }
 function revisar() {
-  const cambios = conPrecio.filter(it => leer(it) !== estado.precios[it.id])
+  const cambios = conPrecio.filter(it => leer(it) !== estado.precios[it.id] || leerDesc(it) !== estado.descuentos[it.id])
   for (const it of conPrecio) {
-    it.input.parentNode.classList.toggle('cambio', cambios.includes(it))
+    it.input.parentNode.classList.toggle('cambio', leer(it) !== estado.precios[it.id])
     it.input.parentNode.classList.toggle('mal', !leer(it))
+    it.desc.parentNode.classList.toggle('cambio', leerDesc(it) !== estado.descuentos[it.id])
+    it.desc.parentNode.classList.toggle('mal', leerDesc(it) > 90)
+    it.final.textContent = leerDesc(it) ? `Con descuento: $ ${pesos(conDescuento(leer(it), leerDesc(it)))}` : ''
+    it.final.hidden = !leerDesc(it)
   }
   $('#guardar').hidden = !cambios.length
-  $('#guardar span').textContent = cambios.length === 1 ? '1 precio sin guardar' : `${cambios.length} precios sin guardar`
+  $('#guardar span').textContent = cambios.length === 1 ? '1 producto sin guardar' : `${cambios.length} productos sin guardar`
   return cambios
 }
-function restaurar() { for (const it of conPrecio) it.input.value = pesos(estado.precios[it.id]); revisar() }
+function restaurar() { for (const it of conPrecio) { it.input.value = pesos(estado.precios[it.id]); it.desc.value = estado.descuentos[it.id] || '' } revisar() }
 
 async function cambiarEstado(agotados, texto) {
   const antes = estado.agotados
@@ -204,9 +216,11 @@ async function guardar() {
   const cambios = revisar(), mal = cambios.find(it => !leer(it))
   if (!cambios.length) return
   if (mal) { mal.input.focus(); return avisar(`Falta el precio de ${mal.nombre}.`, true) }
+  const alto = cambios.find(it => leerDesc(it) > 90)
+  if (alto) { alto.desc.focus(); return avisar('El descuento puede ser de hasta 90%.', true) }
   $('#confirmar').disabled = true
   try {
-    estado = await pedir('api/estado', {precios: Object.fromEntries(cambios.map(it => [it.id, leer(it)]))})
+    estado = await pedir('api/estado', {precios: Object.fromEntries(cambios.map(it => [it.id, leer(it)])), descuentos: Object.fromEntries(cambios.map(it => [it.id, leerDesc(it)]))})
     restaurar(); pintar(); avisar('Precios actualizados en la tele')
   } catch (e) { avisar(e.message, true) }
   $('#confirmar').disabled = false

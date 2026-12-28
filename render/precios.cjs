@@ -33,7 +33,8 @@ const cono = (k,...s) => ({key:'cono',k,scoops:s})
 const lista = [
   {x:56, w:490, y:0, titulo:'PROMOS', items:[
     ['Kilo + 1/4 Kilo','','35.000',{partes:[{key:'kilo',x:1590,w:390,scoops:kilo},{key:'cuarto',x:1325,w:235,scoops:cuarto}],sueltos:helado}],
-    ['2 kg de Helado','','40.000',{partes:[{key:'kilo',x:1625,w:310,scoops:kilo2,y:-25},{key:'kilo',x:1375,w:310,scoops:kilo}],sueltos:helado}]]},
+    ['2 kg de Helado','','40.000',{partes:[{key:'kilo',x:1625,w:310,scoops:kilo2,y:-25},{key:'kilo',x:1375,w:310,scoops:kilo}],sueltos:helado}],
+    ['2 potes de 1/4 kg','20% OFF','16.000',{partes:[{key:'cuarto',x:1602,w:268,scoops:[['frutilla*',-82,-6,.62],['chocolate',84,14,.62]],y:-25},{key:'cuarto',x:1345,w:288,scoops:[['ddl*',-82,-6,.62],['americana',84,14,.62]]}],sueltos:['choco','crema','frutilla','frutilla2','choco2','crema2']}]]},
   {x:592, w:560, y:0, titulo:'HELADOS POR PESO', items:[
     ['Kilo de helado','','28.000',{partes:[{key:'kilo',w:490,scoops:kilo}],sueltos:helado}],
     ['1/2 Kilo','','17.000',{partes:[{key:'medio',w:450,scoops:[['cayote*',0,-96,.56],['chocolate',-108,4,.56],['frutilla',108,12,.56]]}],sueltos:['choco2','frutilla2','oblea','crema','frutilla','choco']}],
@@ -52,7 +53,7 @@ const lista = [
     ['Espresso','','4.000',{partes:[{key:'espresso',w:560,y:-190}],sueltos:cafe,vapor:1}],
     ['Latte','','5.000',{partes:[{key:'latte',h:760}],sueltos:cafe,vapor:1}],
     ['Mocca','','5.000',{partes:[{key:'mocca',h:840}],sueltos:['choco','grano','choco2','grano2','choco2','choco']}]]}]
-const pastel = {'promo-kilo-cuarto':'#ffd0da','promo-2kg':'#c9ecdf',kilo:'#fde3a8',medio:'#cfdcf8',cuarto:'#f9cadb','vasito-plastico':'#c4e8ee',vasito:'#ffd6bd','cucurucho-1':'#dccff5','cucurucho-2':'#c9ecd8','sin-tacc-1':'#fbd0e0','sin-tacc-2':'#ffe3ad',
+const pastel = {'promo-kilo-cuarto':'#ffd0da','promo-2kg':'#c9ecdf','promo-2-cuartos':'#ffdcb0',kilo:'#fde3a8',medio:'#cfdcf8',cuarto:'#f9cadb','vasito-plastico':'#c4e8ee',vasito:'#ffd6bd','cucurucho-1':'#dccff5','cucurucho-2':'#c9ecd8','sin-tacc-1':'#fbd0e0','sin-tacc-2':'#ffe3ad',
   smoothie:'#c3e6f3',milkshake:'#cdeccf',lagrima:'#fbd0d8',espresso:'#fde0b0',latte:'#cfdcf8',mocca:'#c9ecdf'}
 const items = lista.flatMap((s,si)=>s.items.map((it,j)=>({color:pastel[pantallas[0].columnas.flatMap(c=>c.items)[lista.slice(0,si).reduce((n,q)=>n+q.items.length,0)+j].id],name:it[0],sub:it[1],price:'$ '+it[2],...it[3],s,j,si})))
 const colores = [
