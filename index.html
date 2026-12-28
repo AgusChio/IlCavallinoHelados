@@ -143,7 +143,7 @@ video, #foto { position: absolute; left: 0; top: 0; width: 100%; height: 100%; o
     fotoId = id
     var im = new Image()
     im.onload = function () { if (id === fotoId) { foto.src = im.src; if (fotos) foto.style.visibility = 'visible' } }
-    im.src = 'fotos/' + id + '.jpg?3'
+    im.src = 'fotos/' + id + '.jpg?4'
   }
   function tiempo() {
     var ahora = Date.now(), v = video.currentTime + inicio, d = v - vt, s
@@ -200,7 +200,7 @@ video, #foto { position: absolute; left: 0; top: 0; width: 100%; height: 100%; o
   ajustar()
 
   function reproducir() { var r = video.play(); if (r && r.catch) r.catch(function () {}) }
-  var archivo = 'video-' + (solo < 0 ? 'todo' : pagina) + '.mp4?3', intentos = 0, cargado = 0
+  var archivo = 'video-' + (solo < 0 ? 'todo' : pagina) + '.mp4?4', intentos = 0, cargado = 0
   function cargar() { cargado = Date.now(); video.src = archivo; video.load(); reproducir() }
   video.muted = true
   video.addEventListener('canplay', reproducir)
