@@ -9,7 +9,7 @@ R.setSize(S,S); R.setClearColor(0,0)
 R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.05
 
 const world = new T.Scene()
-world.background = new T.Color(.05,.038,.028)
+world.background = new T.Color(.42,.38,.34)
 const panel = (x,y,z,w,h,c,k) => {
   const m = new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(k),side:T.DoubleSide}))
   m.position.set(x,y,z); m.lookAt(0,0,0); world.add(m)
@@ -81,16 +81,16 @@ const straw = (x,y,len,rz,c1,c2) => at(new T.Mesh(new T.CylinderGeometry(.075,.0
   g.fillStyle = c1; g.fillRect(0,0,w,h); g.fillStyle = c2
   for(let i=-2;i<10;i++) { g.beginPath(); g.moveTo(0,i*128); g.lineTo(w,i*128+128); g.lineTo(w,i*128+192); g.lineTo(0,i*128+64); g.fill() }
 })})),x,y,-.1,0,0,rz)
-const citrus = r => {
+const citrus = (r,rindC='#f07c10',c1='#ffb43c',c2='#ff8408',pith='#ffe9bd') => {
   const face = canvasTex(1024,1024,(g,w)=>{
     const c = w/2, disk = (q,f)=>{ g.fillStyle = f; g.beginPath(); g.arc(c,c,q*c,0,tau); g.fill() }
-    disk(1,'#f07c10'); disk(.92,'#ffe9bd')
-    for(let i=0;i<10;i++) { g.save(); g.translate(c,c); g.rotate(i*tau/10); const q = g.createRadialGradient(0,0,0,0,0,c*.86); q.addColorStop(0,'#ffb43c'); q.addColorStop(1,'#ff8408'); g.fillStyle = q; g.strokeStyle = q; g.lineWidth = 30; g.lineJoin = 'round'
+    disk(1,rindC); disk(.92,pith)
+    for(let i=0;i<10;i++) { g.save(); g.translate(c,c); g.rotate(i*tau/10); const q = g.createRadialGradient(0,0,0,0,0,c*.86); q.addColorStop(0,c1); q.addColorStop(1,c2); g.fillStyle = q; g.strokeStyle = q; g.lineWidth = 30; g.lineJoin = 'round'
       g.beginPath(); g.moveTo(0,-c*.13); g.lineTo(c*.19,-c*.77); g.quadraticCurveTo(0,-c*.86,-c*.19,-c*.77); g.closePath(); g.fill(); g.stroke()
       g.strokeStyle = 'rgba(255,240,190,.45)'; g.lineWidth = 5; for(let k=0;k<9;k++) { const x = (Math.random()-.5)*c*.3, y = -c*(.35+Math.random()*.4); g.beginPath(); g.moveTo(x*.7,y+30); g.lineTo(x,y-20); g.stroke() }
       g.restore() }
   })
-  const m = mat('#fff',{map:face,roughness:.22,clearcoat:.6}), rind = mat('#f07c10',{roughness:.4})
+  const m = mat('#fff',{map:face,roughness:.22,clearcoat:.6}), rind = mat(rindC,{roughness:.4})
   return at(new T.Mesh(new T.CylinderGeometry(r,r,.13,96),[rind,m,m]),0,0,0,PI/2)
 }
 const cherry = () => group(new T.Mesh(new T.SphereGeometry(.27,64,48),mat('#a80618',{roughness:.08,clearcoat:1})),
@@ -150,6 +150,44 @@ const heart = (g,c) => { // Latte art: stacked hearts.
   g.filter = 'none'
 }
 
+const bump = (g,fn) => { const p = g.attributes.position; for(let i=0;i<p.count;i++) p.setXYZ(i,...fn(p.getX(i),p.getY(i),p.getZ(i))); g.computeVertexNormals(); return g }
+const walnut = () => new T.Mesh(bump(new T.SphereGeometry(.52,220,160),(x,y,z)=>{
+  const a = Math.atan2(y,x), l = Math.hypot(x,y)/.52, seam = Math.exp(-((x/.05)**2)), w = Math.sin(a*9+Math.sin(l*9)*1.6)*Math.sin(l*8+a*2)*.055*Math.min(1,l*2)
+  const k = 1+w-seam*.2
+  return [x*k*1.12,y*k,z*k*.66]
+}),mat('#a8682f',{roughness:.55}))
+const pineapple = () => at(group(new T.Mesh(bump(new T.TorusGeometry(.4,.2,40,140),(x,y,z)=>{ const a = Math.atan2(y,x), k = 1+.045*Math.cos(a*16)*Math.min(1,Math.hypot(x,y)/.5); return [x*k,y*k,z*.55] }),mat('#ffcf2e',{roughness:.3,clearcoat:.5}))),0,0,0)
+const coconut = () => at(group(
+  lathe([[0,-.58],[.2,-.55],[.4,-.42],[.54,-.2],[.58,0]],mat('#6b4022',{roughness:.9})),
+  lathe([[.58,0],[.56,.02],[.46,.02],[.42,-.06],[.33,-.24],[.18,-.36],[0,-.4]],mat('#fffaf0',{roughness:.35}))),0,.1,0)
+const raspberry = () => { const a = [], m = mat('#d81e4a',{roughness:.22,clearcoat:.7}), g = new T.SphereGeometry(.125,24,18)
+  for(let j=0;j<7;j++) { const v = j/6, R0 = .4*Math.sqrt(Math.max(.04,1-(v*1.02-.12)**2)), n = Math.max(4,Math.round(R0*24)); for(let i=0;i<n;i++) { const q = (i+(j%2)/2)/n*tau; a.push(at(new T.Mesh(g,m),Math.sin(q)*R0*(1-.35*v),.3-v*.7,Math.cos(q)*R0*(1-.35*v))) } }
+  a.push(at(new T.Mesh(g,m),0,-.46,0)); return group(a) }
+const blueberry = () => { const a = [new T.Mesh(new T.SphereGeometry(.44,64,48),mat('#33479b',{roughness:.5,sheen:1,sheenColor:new T.Color('#b9c8ff')}))]
+  for(let i=0;i<6;i++) { const o = new T.Mesh(new T.ConeGeometry(.075,.16,4),mat('#1d2759')); a.push(at(o,Math.sin(i/6*tau)*.13,.43,Math.cos(i/6*tau)*.13,.5*Math.cos(i/6*tau),0,-.5*Math.sin(i/6*tau))) }
+  return group(a) }
+const melon = () => { // Wedge cut from a disk.
+  const w = .5, arc = (r0,r1,c,z=.22) => { const s = new T.Shape(); s.absarc(0,.62,r1,-PI/2-w,-PI/2+w,false); r0 ? s.absarc(0,.62,r0,-PI/2+w,-PI/2-w,true) : s.lineTo(0,.62); s.closePath(); return at(new T.Mesh(new T.ExtrudeGeometry(s,{depth:z,bevelSize:.012,bevelThickness:.012,curveSegments:40}),mat(c,{roughness:.35,clearcoat:.3})),0,0,-z/2) }
+  const a = [arc(0,1.02,'#ef3350'),arc(1.02,1.09,'#f3f7d4'),arc(1.09,1.2,'#2f8a3e')]
+  for(const [x,y] of [[-.22,-.2],[0,-.28],[.22,-.2],[-.1,.02],[.12,.02],[0,.24]]) for(const z of [-.125,.125]) { const o = at(new T.Mesh(new T.SphereGeometry(.036,16,12),mat('#24140f',{roughness:.2})),x,y,z); o.scale.set(.75,1.3,.5); a.push(o) }
+  return group(a) }
+const oreo = () => { const m = mat('#221815',{roughness:.6}), d = y => { const a = [at(new T.Mesh(new T.CylinderGeometry(.56,.56,.09,90),m),0,y,0)]
+    for(let i=0;i<40;i++) a.push(at(new T.Mesh(new T.SphereGeometry(.034,10,8),m),Math.sin(i/40*tau)*.555,y,Math.cos(i/40*tau)*.555)); return a }
+  const top = y => [.5,.36,.2].map(q=>at(new T.Mesh(new T.TorusGeometry(q,.016,10,80),mat('#3a2b26',{roughness:.5})),0,y,0,PI/2))
+  const dots = [...Array(12)].map((_,i)=>at(new T.Mesh(new T.SphereGeometry(.035,10,8),m),Math.sin(i/12*tau)*.43,.155,Math.cos(i/12*tau)*.43))
+  return at(group(d(.1),d(-.1),top(.148),dots,new T.Mesh(new T.CylinderGeometry(.51,.51,.12,80),mat('#fffaf0',{roughness:.5}))),0,0,0) }
+const leaf = () => { const g = bump(new T.PlaneGeometry(1,1.3,80,100),(x,y)=>{ const v = y/1.3+.5, w = Math.pow(Math.sin(PI*Math.pow(v,.8)),.75)*(1+.05*Math.sin(v*70)), X = x*w*.95
+    return [X,y,-.32*X*X*3+.12*Math.sin(v*PI)+.022*Math.sin((v*1.1-Math.abs(X)*.6)*62)-.05*Math.exp(-((X/.03)**2))] })
+  return new T.Mesh(g,mat('#2fa866',{roughness:.4,clearcoat:.3})) }
+const slice = () => { const m = mat('#fff',{roughness:.4,map:canvasTex(512,512,(g,w)=>{ const c = w/2, q = g.createRadialGradient(c,c,0,c,c,c); q.addColorStop(0,'#ffe9a0'); q.addColorStop(.45,'#fff0b8'); q.addColorStop(.5,'#fff7d6'); q.addColorStop(1,'#ffeeb0'); g.fillStyle = q; g.fillRect(0,0,w,w)
+    for(let i=0;i<9;i++) { g.save(); g.translate(c,c); g.rotate(i*tau/9); g.fillStyle = '#7a5226'; g.beginPath(); g.ellipse(0,-c*.3,6,15,0,0,tau); g.fill(); g.restore() } })})
+  return at(new T.Mesh(new T.CylinderGeometry(.5,.5,.2,64),[mat('#f3d06a',{roughness:.5}),m,m]),0,0,0,PI/2) }
+const pistachio = () => { const shell = z => { const o = at(new T.Mesh(new T.SphereGeometry(.46,48,32,0,PI),mat('#e9d3a4',{roughness:.45})),0,0,0,0,z>0 ? .42 : PI-.42); o.scale.set(.72,1.1,.62); return o }
+  const n = new T.Mesh(new T.SphereGeometry(.38,40,30),mat('#86b13a',{roughness:.45})); n.scale.set(.66,1.08,.62); return at(group(shell(1),shell(-1),n),0,0,0,0,PI/2-.25) }
+const flan = () => at(group(lathe([[0,-.36],[.56,-.36],[.58,-.32],[.44,.28],[.4,.32],[0,.32]],mat('#ffd36b',{roughness:.25,clearcoat:.6})),
+  lathe([[.0,.36],[.4,.35],[.455,.3],[.475,.16]],mat('#8f3d10',{roughness:.12,clearcoat:1})),
+  [...Array(9)].map((_,i)=>{ const q = i/9*tau, l = .1+.12*((i*37)%5)/5, o = at(new T.Mesh(new T.SphereGeometry(.07,20,16),mat('#8f3d10',{roughness:.12,clearcoat:1})),Math.sin(q)*.475,.16-l*.5,Math.cos(q)*.475); o.scale.y = 1+l*7; return o })),0,0,0)
+
 // name: [builder(front), pixels per unit, camera tilt, has a separate front layer]
 const list = {
   kilo:[tub(1.28,1.55,1.95,{size:.6,y:.52}),340,9,1],
@@ -184,6 +222,20 @@ const list = {
   'i-naranja':[()=>at(group(citrus(.6)),0,0,0,.2,.6,.3),850,0], 'i-naranja2':[()=>at(group(citrus(.6)),0,0,0,-.5,-.35,.3),850,0],
   'i-oblea':[()=>at(wafer(),0,0,0,.35,0,.6),620,0],
   'i-crema':[()=>at(cream(.6,.95,1.6),0,-.4,0,.3,0,.3),800,0], 'i-crema2':[()=>at(cream(.6,.95,1.6),0,-.3,0,.7,0,-.5),800,0],
+  'i-limon':[()=>at(group(citrus(.6,'#d9d435','#f3f6a0','#dbe35c','#fdfdea')),0,0,0,.2,.6,.3),850,0], 'i-limon2':[()=>at(group(citrus(.6,'#d9d435','#f3f6a0','#dbe35c','#fdfdea')),0,0,0,-.5,-.35,.3),850,0],
+  'i-nuez':[()=>at(walnut(),0,0,0,.2,.35,.4),850,0], 'i-nuez2':[()=>at(walnut(),0,0,0,-.3,-.4,-.7),850,0],
+  'i-anana':[()=>at(pineapple(),0,0,0,.25,.5,0),850,0], 'i-anana2':[()=>at(pineapple(),0,0,0,-.6,-.3,0),850,0],
+  'i-coco':[()=>at(coconut(),0,0,0,.95,0,-.3),850,0], 'i-coco2':[()=>at(coconut(),0,0,0,.6,0,.6),850,0],
+  'i-frambuesa':[()=>at(raspberry(),0,0,0,.3,.2,-.3),850,0], 'i-arandano':[()=>at(blueberry(),0,0,0,.75,0,-.3),900,0],
+  'i-sandia':[()=>at(melon(),0,0,0,.15,.4,.35),750,0], 'i-sandia2':[()=>at(melon(),0,0,0,-.2,-.5,-.5),750,0],
+  'i-blanco':[()=>at(block(2,'#f3dfae'),0,0,0,1,.4,.35),700,0], 'i-blanco2':[()=>at(block(1,'#f3dfae'),0,0,0,.6,-.7,-.3),800,0],
+  'i-oreo':[()=>at(oreo(),0,0,0,1.05,0,.25),850,0], 'i-oreo2':[()=>at(oreo(),0,0,0,.65,0,-.5),850,0],
+  'i-menta':[()=>at(leaf(),0,0,0,-.3,.3,.5),750,0], 'i-menta2':[()=>at(leaf(),0,0,0,-.5,-.3,-.7),750,0],
+  'i-banana':[()=>at(group(slice()),0,0,0,.3,.5,0),850,0], 'i-banana2':[()=>at(group(slice()),0,0,0,-.4,-.5,.4),850,0],
+  'i-pistacho':[()=>at(group(pistachio()),0,0,0,.2,0,.5),900,0], 'i-pistacho2':[()=>at(group(pistachio()),0,0,0,-.2,.3,-.6),900,0],
+  'i-flan':[()=>at(flan(),0,0,0,.4,0,.2),850,0], 'i-flan2':[()=>at(flan(),0,0,0,.6,.5,-.35),850,0],
+  'i-conito':[()=>at(cream(.6,.95,1.6,'#b8662a'),0,-.4,0,.3,0,.3),800,0], 'i-conito2':[()=>at(cream(.6,.95,1.6,'#b8662a'),0,-.3,0,.7,0,-.5),800,0],
+  'i-celeste':[()=>at(cream(.6,.95,1.6,'#6cc0ee'),0,-.4,0,.3,0,.3),800,0], 'i-celeste2':[()=>at(cream(.6,.95,1.6,'#6cc0ee'),0,-.3,0,.7,0,-.5),800,0],
   'i-cereza':[()=>at(cherry(),0,-.2,0,.1,0,-.3),900,0],
 }
 const sun = new T.DirectionalLight('#ffd9a0',2.6), key = new T.DirectionalLight('#fff3e2',1.2)

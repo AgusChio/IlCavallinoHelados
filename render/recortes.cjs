@@ -64,7 +64,40 @@ function solid(a,{id},c) {
   }
   return out
 }
-function save(name,f,a,c,sharp=.9) {
+// Edge pixels carry the dark background of the video: repaint them with the colour next to them inside.
+function clean(f,a,px=2,fill=px+4) {
+  const out = Buffer.from(f)
+  let good = new Uint8Array(N)
+  for(let i=0;i<N;i++) good[i] = a[i]>.9
+  for(let k=0;k<px;k++) { const g = good.slice(); for(let i=W+1;i<N-W-1;i++) if(!good[i-1]||!good[i+1]||!good[i-W]||!good[i+W]) g[i] = 0; good = g }
+  for(let k=0;k<fill;k++) {
+    const g = good.slice()
+    for(let i=W+1;i<N-W-1;i++) if(!good[i]) {
+      let n = 0; const s = [0,0,0]
+      for(const q of [i-1,i+1,i-W,i+W,i-W-1,i-W+1,i+W-1,i+W+1]) if(good[q]) { n++; for(let j=0;j<3;j++) s[j] += out[q*4+j] }
+      if(n) { for(let j=0;j<3;j++) out[i*4+j] = s[j]/n; g[i] = 1 }
+    }
+    good = g
+  }
+  return out
+}
+// Closes the bites that the dark background takes out of dark scoops.
+function closing(a,rad) {
+  const pass = (src,want) => {
+    const o = new Float32Array(N), disk = []
+    for(let y=-rad;y<=rad;y++) for(let x=-rad;x<=rad;x++) if(x*x+y*y<=rad*rad) disk.push([x,y])
+    for(let i=0;i<N;i++) {
+      const x = i%W, y = i/W|0
+      let v = want ? 0 : 1
+      if(x>505) for(const [dx,dy] of disk) { const X = x+dx, Y = y+dy; if((X>=0 && X<W && Y>=0 && Y<H && src[Y*W+X]>.5)===want) { v = want ? 1 : 0; break } }
+      o[i] = v
+    }
+    return o
+  }
+  return pass(pass(a,true),false)
+}
+function save(name,f,a,c,sharp=.9,ready) {
+  if(!ready) f = clean(f,a)
   const p = 3, x0 = Math.max(0,c.x0-p), y0 = Math.max(0,c.y0-p), w = Math.min(W,c.x1+p+1)-x0, h = Math.min(H,c.y1+p+1)-y0
   const small = fill => {
     const cv = createCanvas(w,h), g = cv.getContext('2d'), im = g.createImageData(w,h)
@@ -83,31 +116,40 @@ function save(name,f,a,c,sharp=.9) {
   const m = msk.getContext('2d').getImageData(0,0,w*K,h*K).data, b = s.getImageData(0,0,w*K,h*K).data
   for(let i=0;i<d.length;i+=4) {
     for(let j=0;j<3;j++) d[i+j] = clamp(d[i+j]+sharp*(d[i+j]-b[i+j]),0,255)
-    d[i+3] = 255*clamp((m[i]/255-.42)/.4)
+    d[i+3] = 255*clamp((m[i]/255-.5)/.4)
   }
   g.putImageData(im,0,0)
   fs.writeFileSync(`piezas/${name}.png`,col.toBuffer('image/png'))
 }
 
 const sabores = {
-  a:{americana:0,vainilla:1,rusa:2,cielo:3,frutilla:6,durazno:7,roja:9},
-  b:{chocolate:0,suizo:2,blanco:3,oreo:6,granizado:7,menta:8,ddl:9,tramontana:14,pistacho:16,cayote:17}}
-const limpios = ['americana','granizado','durazno','blanco','roja','menta']
-const oscuros = ['chocolate','suizo','ddl','tramontana','pistacho']
+  a:['americana','vainilla','rusa','cielo','coco','higo','frutilla','durazno','mlimon','roja','bosque','cereza','sandia','mango','naranja','pomelo','anana','limon'],
+  b:['chocolate','italiano','suizo','blanco','gianduia','tiramisu','oreo','granizado','menta','ddl','ddlg','ddln','flan','banana','tramontana','almendrado','pistacho','cayote']}
+const limpios = ['americana','granizado','durazno','blanco','roja','menta','coco','mlimon','limon']
+const oscuros = ['chocolate','italiano','suizo','gianduia','ddl','ddlg','ddln','flan','tramontana','pistacho','bosque','cereza']
 
-for(const [v,file] of [['a',va],['b',vb]]) for(const [name,k] of Object.entries(sabores[v])) {
+for(const [v,file] of [['a',va],['b',vb]]) for(const [name,k] of sabores[v].map((q,i)=>[q,i])) {
   const n = 27+138*k
-  const f = frames(file,[12,10,8,6,4,0].map(d=>n-d)), hit = f.pop(), dark = oscuros.includes(name)
+  const f = frames(file,[12,10,8,6,4,0,-122].map(d=>n-d)), late = f.pop(), hit = f.pop(), dark = oscuros.includes(name)
   const a = matte(hit,darkest(f),limpios.includes(name) ? 34 : 15,limpios.includes(name) ? 74 : 42)
   for(let i=0;i<N;i++) if(i/W>=(dark ? 268 : 278)) a[i] = 0
   if(dark) for(let x=0;x<W;x++) { // Shadows at the bottom match the cone behind: close them.
     let y = 267
     while(y>150 && a[y*W+x]<.5) y--
-    if(x>588 && x<718) for(let k=150;k<262;k++) a[k*W+x] = 1
+    if(x>(v==='a' ? 588 : 604) && x<718) for(let k=150;k<262;k++) a[k*W+x] = 1
   }
   const cs = components(a,512)
   const s = solid(a,cs,cs.list[0]), dx = v==='a' ? 0 : 10
-  save(`b-${name}`,hit,s,cs.list[0])
+  let look = clean(hit,s)
+  if(dark || name==='tiramisu') {
+    look = clean(hit,s,3,45)
+    const full = closing(s,16)
+    for(let i=0;i<N;i++) {
+      const x = i%W, y = i/W|0, end = 263+3.5*Math.sin(x/9)+2.5*Math.sin(x/4.3+1)+1.3*Math.sin(x/2.1)-Math.max(0,Math.abs(x-643-dx)-62)**2*.011
+      s[i] = y>150 ? Math.max(s[i],full[i])*clamp(end-y+.5) : s[i]
+    }
+  }
+  save(`b-${name}`,look,s,cs.list[0],.9,true)
   // Same scoop without the wafer behind it.
   let y0 = H
   for(let i=0;i<N;i++) {
@@ -115,7 +157,10 @@ for(const [v,file] of [['a',va],['b',vb]]) for(const [name,k] of Object.entries(
     if(x>680 && y<125 && ((x-682)/114)**2+((y-138)/116)**2>1) s[i] = 0
     if(s[i]>.5) y0 = Math.min(y0,y)
   }
-  save(`s-${name}`,hit,s,{...cs.list[0],y0})
+  save(`s-${name}`,look,s,{...cs.list[0],y0},.9,true)
+  // Ingredients, once the scoop has left: compare with the empty scene and keep the largest ones.
+  const p = matte(late,darkest(f),20,50), pc = components(p,v==='a' ? 503 : 538)
+  pc.list.filter(q=>q.n>220 && q.x1<612 && q.x0>(v==='a' ? 504 : 539) && q.y1<H-2).slice(0,4).forEach((q,i)=>save(`p-${name}-${i}`,late,solid(p,pc,q),q,.6))
 }
 
 { // Empty cone: brighter than the background, bounded by its straight sides.
@@ -126,7 +171,11 @@ for(const [v,file] of [['a',va],['b',vb]]) for(const [name,k] of Object.entries(
     a[i] = clamp((Math.max(r-b-62,(r-150)*.8))/24)
   }
   const cs = components(a,590)
-  save('cono',f,solid(a,cs,cs.list[0]),cs.list[0])
+  const m = solid(a,cs,cs.list[0]), L = [], Rr = [], q = cs.list[0]
+  for(let y=q.y0;y<H;y++) { let l = W, r = 0; for(let x=590;x<770;x++) if(m[y*W+x]>.4) { l = Math.min(l,x); r = x } L[y] = l; Rr[y] = r }
+  const med = (v,y) => { const t = v.slice(Math.max(q.y0,y-9),y+10).sort((a,b)=>a-b).slice(4,-4); return t.reduce((a,b)=>a+b,0)/t.length }
+  for(let y=q.y0+4;y<H;y++) { const l = med(L,y)+.6, r = med(Rr,y)-.6; for(let x=590;x<770;x++) m[y*W+x] = clamp(x-l+.5)*clamp(r-x+.5) }
+  save('cono',f,m,q)
 }
 
 ;(async()=>{
@@ -180,14 +229,14 @@ for(const [v,file] of [['a',va],['b',vb]]) for(const [name,k] of Object.entries(
 
   // Contact sheet for review.
   const files = fs.readdirSync('piezas').filter(f=>f.endsWith('.png') && f!=='hoja.png'), sh = createCanvas(1600,Math.ceil(files.length/8)*200), h = sh.getContext('2d')
-  h.fillStyle = '#3355aa'; h.fillRect(0,0,sh.width,sh.height)
+  h.fillStyle = '#f7c9d4'; h.fillRect(0,0,sh.width,sh.height)
   for(const [i,f] of files.entries()) {
     const im = await loadImage('piezas/'+f), s = Math.min(190/im.width,175/im.height), x = i%8*200, y = (i>>3)*200
     h.drawImage(im,x+5,y+3,im.width*s,im.height*s); h.fillStyle = '#fff'; h.font = '13px Arial'; h.fillText(f.slice(0,-4),x+5,y+195)
   }
   fs.writeFileSync('piezas/hoja.png',sh.toBuffer('image/png'))
   const hs = createCanvas(1600,900), u = hs.getContext('2d')
-  u.fillStyle = '#3355aa'; u.fillRect(0,0,1600,900)
+  u.fillStyle = '#f7c9d4'; u.fillRect(0,0,1600,900)
   for(let i=0;i<20;i++) u.drawImage(await loadImage(`piezas/caballo/${i*5}.png`),i%5*320,(i/5|0)*180,310,173)
   fs.writeFileSync('piezas/caballo/hoja.png',hs.toBuffer('image/png'))
 })()
