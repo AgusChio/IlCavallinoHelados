@@ -41,7 +41,7 @@ video, #foto { position: absolute; left: 0; top: 0; width: 100%; height: 100%; o
 </style>
 </head>
 <body>
-<video id="video" muted autoplay loop playsinline webkit-playsinline preload="auto" disablepictureinpicture></video>
+<video id="video" muted loop playsinline webkit-playsinline preload="auto" disablepictureinpicture></video>
 <img id="foto" alt="">
 <div id="tele">
 </div>
@@ -49,7 +49,7 @@ video, #foto { position: absolute; left: 0; top: 0; width: 100%; height: 100%; o
 <script>
 // Plain ES5 on purpose: TV browsers are often several years old.
 (function () {
-  var EDICION = 5 // Raise it on every release: open screens reload by themselves.
+  var EDICION = 6 // Raise it on every release: open screens reload by themselves.
   var C = window.CATALOGO, tele = document.getElementById('tele'), video = document.getElementById('video')
   var foto = document.getElementById('foto')
   // /precios, /sabores1 and /sabores2 repeat one screen, with its own video; the root goes through all of them.
@@ -136,7 +136,7 @@ video, #foto { position: absolute; left: 0; top: 0; width: 100%; height: 100%; o
     return i < C.items.length && C.items[i].pantalla === p ? C.items[i].desde : C.pantallas[p].caballo
   }
   // The video sets the time. If it does not advance, photos and a clock take its place until it does.
-  var previo = Date.now(), avance = previo - 3000, vt = inicio, fotos = false, reloj = 0, fotoId = '', destino = -1, saltado = 0
+  var previo = Date.now(), avance = previo - 5500, vt = inicio, fotos = false, reloj = 0, fotoId = '', destino = -1, saltado = 0
   function ponerFoto(id) {
     if (id === fotoId) return
     fotoId = id
@@ -199,14 +199,44 @@ video, #foto { position: absolute; left: 0; top: 0; width: 100%; height: 100%; o
   ajustar()
 
   function reproducir() { var r = video.play(); if (r && r.catch) r.catch(function () {}) }
-  var archivo = 'video-' + (solo < 0 ? 'todo' : pagina) + '.mp4?4', intentos = 0, cargado = 0
-  function cargar() { cargado = Date.now(); video.src = archivo; video.load(); reproducir() }
+  var archivo = 'video-' + (solo < 0 ? 'todo' : pagina) + '.mp4?5', fuente = '', enMemoria = false, bajado = 0, fallas = 0, cargado = 0
+  // Played from memory: streaming it froze the picture whenever the connection slowed down.
+  function bajar() {
+    var x = new XMLHttpRequest(), ultimo = Date.now(), control
+    function fallo() {
+      clearInterval(control)
+      x.onload = x.onerror = x.onabort = null
+      x.abort()
+      if (++fallas < 4) setTimeout(bajar, 3000 * fallas)
+      else { fuente = archivo; cargar() }
+    }
+    x.open('GET', archivo)
+    x.responseType = 'blob'
+    x.onprogress = function (e) { ultimo = Date.now(); if (e.total) bajado = Math.round(e.loaded / e.total * 100) }
+    x.onload = function () {
+      if (x.status !== 200 || !x.response || !x.response.size) { fallo(); return }
+      clearInterval(control)
+      enMemoria = true
+      fuente = URL.createObjectURL(new Blob([x.response], {type: 'video/mp4'}))
+      cargar()
+    }
+    x.onerror = x.onabort = fallo
+    control = setInterval(function () { if (Date.now() - ultimo > 20000) fallo() }, 5000)
+    x.send()
+  }
+  function cargar() { cargado = Date.now(); video.src = fuente; video.load(); reproducir() }
   video.muted = true
+  video.addEventListener('loadedmetadata', function () { // Go on from the product the photos were showing.
+    if (fotos && reloj - inicio > .5) video.currentTime = reloj - inicio
+  })
   video.addEventListener('canplay', reproducir)
   video.addEventListener('ended', function () { video.currentTime = 0; reproducir() })
-  video.addEventListener('error', function () { if (++intentos === 1) cargar() })
-  cargar()
-  setInterval(function () { // Recovers if the browser pauses or the connection drops.
+  video.addEventListener('error', function () { // This TV cannot play from memory: use the address.
+    if (enMemoria) { enMemoria = false; URL.revokeObjectURL(fuente); fuente = archivo; cargar() }
+  })
+  bajar()
+  setInterval(function () { // Recovers if the browser pauses or the player gets stuck.
+    if (!fuente) return
     var ahora = Date.now()
     if (ahora - avance > 60000 && ahora - cargado > 60000) cargar()
     else if (!video.error && (video.paused || ahora - avance > 2000)) reproducir()
@@ -249,7 +279,7 @@ video, #foto { position: absolute; left: 0; top: 0; width: 100%; height: 100%; o
     info.id = 'info'
     setInterval(function () {
       info.textContent = navigator.userAgent + '\nventana ' + window.innerWidth + 'x' + window.innerHeight + '  pantalla ' + screen.width + 'x' + screen.height + '  x' + window.devicePixelRatio +
-        '\nmodo ' + (fotos ? 'FOTOS' : 'VIDEO') + '  ' + archivo + '  t=' + video.currentTime.toFixed(1) + '  listo=' + video.readyState + '  red=' + video.networkState + '  error=' + (video.error ? video.error.code : 'no') +
+        '\nmodo ' + (fotos ? 'FOTOS' : 'VIDEO') + '  ' + archivo + (enMemoria ? ' en memoria' : ' bajado ' + bajado + '%') + '  t=' + video.currentTime.toFixed(1) + '  listo=' + video.readyState + '  red=' + video.networkState + '  error=' + (video.error ? video.error.code : 'no') +
         '\npantalla completa: ' + (pedir ? 'disponible' : 'no disponible') + (completa() ? ', activa' : '')
     }, 500)
   }
