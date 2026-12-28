@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0c0502">
+<title>Il Cavallino</title>
+<style>
+@font-face { font-family: Poppins; font-weight: 500; src: url(fuentes/poppins-latin-500-normal.woff2) format("woff2"), url(fuentes/poppins-latin-500-normal.woff) format("woff"); }
+@font-face { font-family: Poppins; font-weight: 600; src: url(fuentes/poppins-latin-600-normal.woff2) format("woff2"), url(fuentes/poppins-latin-600-normal.woff) format("woff"); }
+@font-face { font-family: Montserrat; font-weight: 700; src: url(fuentes/montserrat-latin-700-normal.woff2) format("woff2"), url(fuentes/montserrat-latin-700-normal.woff) format("woff"); }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #0c0502; -moz-user-select: none; -webkit-user-select: none; user-select: none; }
+#tele { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; -webkit-transform-origin: 0 0; transform-origin: 0 0; color: #fffcf5; font-family: Poppins, Arial, sans-serif; }
+html.quieto, html.quieto * { cursor: none; }
+video, #foto { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: fill; }
+#foto { visibility: hidden; }
+#info { position: absolute; left: 0; top: 0; z-index: 9; padding: 16px; background: #000; color: #fff; font: 20px/1.5 monospace; white-space: pre-wrap; }
+.columna { position: absolute; left: 0; top: 0; opacity: 0; }
+.titulo { position: absolute; font: 700 35px/43px Montserrat, Arial, sans-serif; text-transform: uppercase; white-space: nowrap; border-bottom: 2px solid #c59942; padding-bottom: 14px; }
+.item { position: absolute; height: 80px; margin-top: -40px; display: flex; align-items: center; transition: color .28s; }
+.barra { position: absolute; left: 0; top: 7px; width: 5px; height: 66px; background: #e8b44e; -webkit-transform: scaleY(0); transform: scaleY(0); transition: -webkit-transform .28s, transform .28s; }
+.nombre { flex: none; font-weight: 600; font-size: 35px; line-height: 40px; white-space: nowrap; transition: -webkit-transform .28s, transform .28s; }
+.detalle { display: block; font-weight: 500; font-size: 25px; line-height: 28px; opacity: .8; }
+.puntos { flex: 1; height: 3px; margin: 20px 14px 0 22px; opacity: .42; background: radial-gradient(circle at 1.5px 1.5px, #e8b44e 1.4px, transparent 1.6px) right top / 11px 3px repeat-x; }
+.precio { flex: none; font-weight: 600; font-size: 36px; white-space: nowrap; }
+.sabores .nombre { font-size: 41px; line-height: 46px; }
+.activo { color: #e8b44e; }
+.activo .barra { -webkit-transform: none; transform: none; }
+.activo .nombre { -webkit-transform: translateX(20px); transform: translateX(20px); }
+.sabores .barra { top: 14px; height: 52px; }
+.aviso { display: none; font-weight: 600; letter-spacing: 1.5px; color: #ff8a70; }
+.agotado .texto { opacity: .42; text-decoration: line-through; }
+.agotado .detalle { opacity: .42; }
+.agotado .aviso { display: block; }
+.agotado .puntos { opacity: .2; }
+.precios .aviso { font-size: 27px; }
+.precios .agotado .precio { display: none; }
+.sabores .aviso { font-size: 22px; line-height: 26px; }
+#ampliar { position: absolute; left: 50%; bottom: 60px; width: 760px; margin-left: -380px; padding: 24px; border: 2px solid #e8b44e; border-radius: 16px; background: #1b0e06; color: #fffcf5; font: 600 32px Poppins, Arial, sans-serif; opacity: 0; visibility: hidden; transition: opacity .3s, visibility .3s; }
+#ampliar.ver { opacity: 1; visibility: visible; }
+</style>
+</head>
+<body>
+<video id="video" muted autoplay loop playsinline webkit-playsinline preload="auto" disablepictureinpicture></video>
+<img id="foto" alt="">
+<div id="tele">
+  <button id="ampliar">Presioná OK para pantalla completa</button>
+</div>
+<script src="catalogo.js"></script>
+<script>
+// Plain ES5 on purpose: TV browsers are often several years old.
+(function () {
+  var C = window.CATALOGO, tele = document.getElementById('tele'), video = document.getElementById('video'), boton = document.getElementById('ampliar')
+  var foto = document.getElementById('foto')
+  // /precios, /sabores1 and /sabores2 repeat one screen, with its own video; the root goes through all of them.
+  var pagina = location.pathname.split('/').pop().replace('.html', ''), solo = -1
+  C.pantallas.forEach(function (p, i) { if (p.url === pagina) solo = i })
+  var inicio = solo < 0 ? 0 : C.pantallas[solo].inicio, largo = solo < 0 ? C.duracion : C.pantallas[solo].fin - inicio
+  var agotados = {}, version = null, activo = null, columnas = []
+
+  function crear(tag, clase, texto, padre) {
+    var e = document.createElement(tag)
+    e.className = clase
+    if (texto) e.textContent = texto
+    padre.appendChild(e)
+    return e
+  }
+  C.pantallas.forEach(function (p, pi) {
+    p.columnas.forEach(function (c) {
+      var col = crear('div', 'columna ' + p.tipo, '', tele), t = crear('div', 'titulo', '', col)
+      c.titulo.forEach(function (linea) { crear('div', '', linea, t) })
+      t.style.left = c.x + 'px'; t.style.width = c.w + 'px'
+      t.style.top = c.y - 34 - (c.titulo.length - 1) * 43 + 'px'
+      c.items.forEach(function (it) {
+        var e = crear('div', 'item', '', col)
+        e.style.left = c.x + 'px'; e.style.width = c.w + 'px'; e.style.top = it.y + 'px'
+        crear('div', 'barra', '', e)
+        var n = crear('div', 'nombre', '', e)
+        crear('span', 'texto', it.nombre, n)
+        if (it.detalle) crear('span', 'detalle', it.detalle, n)
+        if (it.precio) { crear('div', 'puntos', '', e); it.ePrecio = crear('div', 'precio', '', e) }
+        crear('div', 'aviso', 'AGOTADO', it.precio ? e : n)
+        it.e = e
+      })
+      columnas.push({e: col, pantalla: pi, derecha: c.x > 500, alfa: -1})
+    })
+  })
+
+  function pesos(n) { return '$ ' + String(n).replace(/\B(?=(\d{3})+$)/g, '.') }
+  function aplicar(s) {
+    agotados = {}
+    s.agotados.forEach(function (id) { agotados[id] = true })
+    C.items.forEach(function (it) {
+      if (it.ePrecio) it.ePrecio.textContent = pesos(s.precios[it.id] || it.precio)
+      it.e.classList[agotados[it.id] ? 'add' : 'remove']('agotado')
+    })
+  }
+  function consultar() {
+    var x = new XMLHttpRequest()
+    x.open('GET', 'api/estado?' + Date.now())
+    x.timeout = 8000
+    x.onload = function () {
+      if (x.status !== 200) return
+      var s
+      try { s = JSON.parse(x.responseText) } catch (e) { return }
+      if (version && version !== s.version) { location.reload(); return }
+      version = s.version
+      aplicar(s)
+      try { localStorage.setItem('estado', x.responseText) } catch (e) {}
+    }
+    x.onloadend = function () { if (x.status !== 404) setTimeout(consultar, 3000) } // 404: static hosting, without admin.
+    x.send()
+  }
+  var guardado = null
+  try { guardado = JSON.parse(localStorage.getItem('estado')) } catch (e) {}
+  aplicar(guardado || {precios: {}, agotados: []})
+  consultar()
+
+  function suave(t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t) }
+  function pantallaEn(t) {
+    if (solo >= 0) return solo
+    for (var i = 0; i < C.pantallas.length; i++) if (t < C.pantallas[i].fin) return i
+    return 0
+  }
+  function itemEn(t) {
+    for (var i = 0; i < C.items.length; i++) if (t >= C.items[i].desde && t < C.items[i].hasta) return i
+    return -1
+  }
+  // Where to continue when what comes next is sold out: next available item, or the horse.
+  function salto(t) {
+    var i = itemEn(t + .06)
+    if (i < 0 || !agotados[C.items[i].id]) return null
+    var p = C.items[i].pantalla
+    if (solo >= 0 && p !== solo) return null
+    while (i < C.items.length && C.items[i].pantalla === p && agotados[C.items[i].id]) i++
+    return i < C.items.length && C.items[i].pantalla === p ? C.items[i].desde : C.pantallas[p].caballo
+  }
+  // The video sets the time. If it does not advance, photos and a clock take its place until it does.
+  var previo = Date.now(), avance = previo - 3000, vt = inicio, fotos = false, reloj = 0, fotoId = '', destino = -1, saltado = 0
+  function ponerFoto(id) {
+    if (id === fotoId) return
+    fotoId = id
+    var im = new Image()
+    im.onload = function () { if (id === fotoId) { foto.src = im.src; if (fotos) foto.style.visibility = 'visible' } }
+    im.src = 'fotos/' + id + '.jpg'
+  }
+  function tiempo() {
+    var ahora = Date.now(), v = video.currentTime + inicio, d = v - vt, s
+    if (d) {
+      if (d > 0 && d < 1 && !video.paused && !video.seeking) { avance = ahora; if (fotos) { fotos = false; foto.style.visibility = 'hidden' } }
+      vt = v
+    }
+    if (!fotos && ahora - avance > 6000) { fotos = true; reloj = v; fotoId = '' }
+    if (fotos) {
+      reloj = inicio + (reloj - inicio + Math.min(1, (ahora - previo) / 1000)) % largo
+      s = salto(reloj)
+      if (s !== null) reloj = s + .01
+      v = reloj
+    } else if (!video.seeking && video.readyState >= 2 && (s = salto(v)) !== null && (s !== destino || ahora - saltado > 5000)) {
+      // Once per target: some TVs land before it and would seek forever.
+      destino = s; saltado = ahora
+      video.currentTime = s + .02 - inicio
+      v = s + .02
+    }
+    previo = ahora
+    return v
+  }
+  function dibujar() {
+    var t = tiempo()
+    var p = pantallaEn(t), h = t - C.pantallas[p].caballo, sig = solo < 0 ? (p + 1) % C.pantallas.length : p
+    columnas.forEach(function (c) {
+      var a = 0
+      if (c.pantalla === p) a = h < 0 ? 1 : 1 - suave((h - (c.derecha ? .75 : 1.5)) / .45)
+      if (c.pantalla === sig && h > 0) a = Math.max(a, suave((h - (c.derecha ? 2 : 2.45)) / .6))
+      if (Math.abs(a - c.alfa) > .004) { c.alfa = a; c.e.style.opacity = a; c.e.style.visibility = a > .004 ? 'visible' : 'hidden' }
+    })
+    var i = itemEn(t), it = i < 0 || agotados[C.items[i].id] ? null : C.items[i]
+    if (fotos) ponerFoto(i < 0 ? 'fondo' : C.items[i].id)
+    if (it !== activo) {
+      if (activo) activo.e.classList.remove('activo')
+      if (it) it.e.classList.add('activo')
+      activo = it
+    }
+    requestAnimationFrame(dibujar)
+  }
+  requestAnimationFrame(dibujar)
+
+  // Fill the whole screen; only very different shapes keep their proportion.
+  function ajustar() {
+    var w = window.innerWidth, h = window.innerHeight, x = w / 1920, y = h / 1080, dx = 0, dy = 0
+    if (Math.max(x / y, y / x) > 1.25) { x = y = Math.min(x, y); dx = (w - 1920 * x) / 2; dy = (h - 1080 * y) / 2 }
+    tele.style.webkitTransform = tele.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(' + x + ',' + y + ')'
+    ;[video, foto].forEach(function (e) { // Sized without transforms: TVs may draw video on a separate layer.
+      e.style.left = Math.floor(dx) + 'px'; e.style.top = Math.floor(dy) + 'px'
+      e.style.width = Math.ceil(1920 * x) + 'px'; e.style.height = Math.ceil(1080 * y) + 'px'
+    })
+  }
+  window.addEventListener('resize', ajustar)
+  ajustar()
+
+  function reproducir() { var r = video.play(); if (r && r.catch) r.catch(function () {}) }
+  var esTele = /vidaa|hisense|smart-?tv|hbbtv|tizen|web0s|webos|netcast|bravia|\baft|android tv|googletv|linux (armv7l|aarch64)/i.test(navigator.userAgent)
+  var fuentes = esTele ? ['fondo-tv.mp4', 'fondo.mp4'] : ['fondo.mp4', 'fondo-tv.mp4']
+  if (solo >= 0) fuentes = ['fondo-' + pagina + '.mp4', 'fondo-' + pagina + '.mp4']
+  var fuente = 0, cargado = 0
+  function cargar() { cargado = Date.now(); video.src = fuentes[fuente % 2]; video.load(); reproducir() }
+  video.muted = true
+  video.addEventListener('canplay', reproducir)
+  video.addEventListener('ended', function () { video.currentTime = 0; reproducir() })
+  video.addEventListener('error', function () { fuente++; if (fuente === 1) cargar() })
+  cargar()
+  setInterval(function () { // Recovers if the browser pauses or the connection drops.
+    var ahora = Date.now()
+    if (ahora - avance > 60000 && ahora - cargado > 60000) cargar()
+    else if (!video.error && (video.paused || ahora - avance > 2000)) reproducir()
+  }, 2000)
+
+  function despierta() {
+    if (navigator.wakeLock && document.visibilityState === 'visible') navigator.wakeLock.request('screen').catch(function () {})
+  }
+  document.addEventListener('visibilitychange', function () { avance = previo = Date.now(); despierta(); reproducir() })
+  despierta()
+
+  var raiz = document.documentElement, pedir = raiz.requestFullscreen || raiz.webkitRequestFullscreen || raiz.webkitRequestFullScreen || raiz.mozRequestFullScreen, espera, quieto
+  function completa() {
+    return document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || (window.matchMedia && matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches) || (window.innerHeight >= screen.height - 2 && window.innerWidth >= screen.width - 2)
+  }
+  function avisar() {
+    if (!pedir || completa()) return
+    boton.className = 'ver'
+    clearTimeout(espera)
+    espera = setTimeout(function () { boton.className = '' }, 8000)
+  }
+  function ampliar() {
+    boton.className = ''
+    reproducir(); despierta()
+    if (pedir && !completa()) { var r = pedir.call(raiz); if (r && r.catch) r.catch(function () {}) }
+  }
+  document.addEventListener('click', ampliar)
+  document.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.keyCode === 13) { e.preventDefault(); ampliar() } else avisar() })
+  document.addEventListener('mousemove', function () {
+    raiz.className = ''
+    clearTimeout(quieto)
+    quieto = setTimeout(function () { raiz.className = 'quieto' }, 4000)
+    avisar()
+  })
+  setTimeout(avisar, 800)
+
+  if (location.search === '?info') { // What to photograph when something fails on a TV.
+    var info = crear('div', '', '', document.body)
+    info.id = 'info'
+    setInterval(function () {
+      info.textContent = navigator.userAgent + '\nventana ' + window.innerWidth + 'x' + window.innerHeight + '  pantalla ' + screen.width + 'x' + screen.height + '  x' + window.devicePixelRatio +
+        '\nmodo ' + (fotos ? 'FOTOS' : 'VIDEO') + '  ' + fuentes[fuente % 2] + '  t=' + video.currentTime.toFixed(1) + '  listo=' + video.readyState + '  red=' + video.networkState + '  error=' + (video.error ? video.error.code : 'no') +
+        '\npantalla completa: ' + (pedir ? 'disponible' : 'no disponible') + (completa() ? ', activa' : '')
+    }, 500)
+  }
+})()
+</script>
+</body>
+</html>
