@@ -29,9 +29,9 @@ async function main() {
   await load()
   setClean(true)
   if(preview) {
-    const times = pantallas.flatMap((p,i)=>[...listas[i].map((_,k)=>[i,(k+.62)*p.paso]),[i,p.caballo-p.inicio+1.5]])
+    const times = pantallas.flatMap((p,i)=>[...listas[i].map((_,k)=>[i,(k+.62)*p.paso]),[i,p.caballo-p.inicio+2.1]])
     const s = createCanvas(480*8,270*Math.ceil(times.length/8)), g = s.getContext('2d')
-    times.forEach(([i,t],k)=>{ frame(t,listas[i],pantallas[i].paso); g.drawImage(canvas,k%8*480,(k>>3)*270,480,270) })
+    for(const [k,[i,t]] of times.entries()) { await frame(t,listas[i],pantallas[i].paso); g.drawImage(canvas,k%8*480,(k>>3)*270,480,270) }
     fs.writeFileSync('web-vista.png',s.toBuffer('image/png'))
     return
   }
@@ -40,9 +40,9 @@ async function main() {
   const all = encoder('todo',0,pantallas.at(-1).fin)
   for(const [i,p] of pantallas.entries()) {
     const one = encoder(p.url,p.inicio,p.fin), its = p.columnas.flatMap(c=>c.items), total = Math.round((p.fin-p.inicio)*fps)
-    its.forEach((it,k)=>{ frame((k+.62)*p.paso,listas[i],p.paso); photo(it.id) })
+    for(const [k,it] of its.entries()) { await frame((k+.62)*p.paso,listas[i],p.paso); photo(it.id) }
     for(let n=0;n<total;n++) {
-      frame(n/fps,listas[i],p.paso)
+      await frame(n/fps,listas[i],p.paso)
       const b = Buffer.from(canvas.data())
       await Promise.all([one.write(b),all.write(b)])
       if(n%300===0) console.log(p.url,`${n}/${total}`)
