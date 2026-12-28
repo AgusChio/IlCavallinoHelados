@@ -7,7 +7,7 @@ const PORT = Number(process.env.PORT) || 8080
 const PUBLIC = path.join(__dirname, 'public')
 const types = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff': 'font/woff', '.woff2': 'font/woff2', '.mp4': 'video/mp4'}
 function file(req, res, url) {
-  const name = url === '/' || pantallas.some(p => url === '/' + p.url) ? '/tv.html' : url === '/admin' || url === '/admin/' ? '/admin.html' : url
+  const name = url === '/' || pantallas.some(p => url === '/' + p.url) ? '/tv.html' : url === '/admin' || url === '/admin/' ? '/admin.html' : url === '/video' ? '/video.html' : url
   const full = path.join(PUBLIC, name), st = full.startsWith(PUBLIC + path.sep) && fs.statSync(full, {throwIfNoEntry: false})
   if (!st || !st.isFile()) { res.writeHead(404, {'content-type': 'text/plain; charset=utf-8'}); return res.end('No existe.') }
   const ext = path.extname(full), etag = `"${st.size}-${Math.round(st.mtimeMs)}"`

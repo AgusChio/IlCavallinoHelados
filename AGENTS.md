@@ -22,6 +22,7 @@ work.
 ## Il Cavallino
 
 - `web/public/`: pantallas de la tele (`tv.html`, ES5 por los navegadores de TV) y `admin.html`. `catalogo.js` define productos, precios iniciales y tiempos de los videos; también lo importa Convex.
+- `web/public/video.html` (`/video`): comercial en bucle, `comercial.mp4` (1080p) y `comercial-tv.mp4` (720p). Cada archivo tiene que pesar menos de 100 MB por GitHub.
 - `convex/`: precios, descuentos, agotados, clave y sesiones. API HTTP en `convex/http.js`; `web/public/config.js` apunta a producción.
 - `render/`: genera los videos (`cd render && npm i && node web.cjs`, unos 5 minutos). Usa `pantallas-animadas/`.
 - Probar en local contra desarrollo: `API=<CONVEX_SITE_URL de .env.local> PORT=8099 node web/server.js`.

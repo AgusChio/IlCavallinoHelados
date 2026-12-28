@@ -6,6 +6,7 @@ prueba*.json
 # Videos exportados y pruebas (se regeneran desde render/)
 *.mp4
 !web/public/video-*.mp4
+!web/public/comercial*.mp4
 *.log
 render/*.png
 render/galope/

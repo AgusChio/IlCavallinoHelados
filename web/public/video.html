@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#fff4de">
+<title>Video · Il Cavallino</title>
+<style>
+* { margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #fff4de; }
+html.quieto, html.quieto * { cursor: none; }
+video { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+#info { position: absolute; left: 0; top: 0; padding: 16px; background: #000; color: #fff; font: 20px/1.5 monospace; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<video id="video" poster="comercial.jpg" muted loop playsinline webkit-playsinline preload="auto" disablepictureinpicture></video>
+<script>
+// Plain ES5 on purpose: TV browsers are often several years old.
+(function () {
+  var EDICION = 1 // Raise it on every release: open screens reload by themselves.
+  var video = document.getElementById('video'), raiz = document.documentElement
+  var LIVIANO = 'comercial-tv.mp4?1', HD = 'comercial.mp4?1'
+  var esTele = /vidaa|hisense|smart-?tv|hbbtv|tizen|web0s|webos|netcast|bravia|\baft|android tv|googletv|linux (armv7l|aarch64)/i.test(navigator.userAgent)
+  // Ways to play, in order: [file, from memory]. The next one is tried when one fails or does not move (see tv.html).
+  var planes = esTele && location.search !== '?hd' ? [[LIVIANO, true], [LIVIANO, false], [HD, false]] : [[HD, true], [HD, false], [LIVIANO, false]]
+  var plan = 0, memoria = {}, fuente = '', bajado = 0, cargado = 0, avance = 0, vt = 0
+
+  function reproducir() { var r = video.play(); if (r && r.catch) r.catch(function () {}) }
+  function bajar(archivo, listo, fallas) {
+    var x = new XMLHttpRequest(), ultimo = Date.now(), control
+    function fallo() {
+      clearInterval(control)
+      x.onload = x.onerror = x.onabort = null
+      x.abort()
+      if (fallas < 2) setTimeout(function () { bajar(archivo, listo, fallas + 1) }, 3000)
+      else siguiente()
+    }
+    x.open('GET', archivo)
+    x.responseType = 'blob'
+    x.onprogress = function (e) { ultimo = Date.now(); if (e.total) bajado = Math.round(e.loaded / e.total * 100) }
+    x.onload = function () {
+      if (x.status !== 200 || !x.response || !x.response.size) { fallo(); return }
+      clearInterval(control)
+      listo(URL.createObjectURL(new Blob([x.response], {type: 'video/mp4'})))
+    }
+    x.onerror = x.onabort = fallo
+    control = setInterval(function () { if (Date.now() - ultimo > 20000) fallo() }, 5000)
+    x.send()
+  }
+  function intentar() {
+    var archivo = planes[plan][0]
+    if (!planes[plan][1]) cargar(archivo)
+    else if (memoria[archivo]) cargar(memoria[archivo])
+    else bajar(archivo, function (u) { memoria[archivo] = u; cargar(u) }, 0)
+  }
+  function siguiente() {
+    fuente = ''
+    plan = (plan + 1) % planes.length
+    if (plan) intentar()
+    else setTimeout(intentar, 60000)
+  }
+  function cargar(u) { fuente = u; cargado = Date.now(); video.src = u; video.load(); reproducir() }
+  video.muted = true
+  video.addEventListener('canplay', reproducir)
+  video.addEventListener('ended', function () { video.currentTime = 0; reproducir() })
+  video.addEventListener('error', function () { if (fuente) siguiente() })
+  intentar()
+  setInterval(function () {
+    var ahora = Date.now()
+    if (video.currentTime !== vt) { vt = video.currentTime; avance = ahora }
+    if (!fuente || document.hidden) return
+    var parado = ahora - Math.max(avance, cargado)
+    if (parado > (planes[plan][1] ? 12000 : 25000)) siguiente()
+    else if (video.paused || parado > 2000) reproducir()
+  }, 1000)
+
+  function despierta() {
+    if (navigator.wakeLock && document.visibilityState === 'visible') navigator.wakeLock.request('screen').catch(function () {})
+  }
+  document.addEventListener('visibilitychange', function () { cargado = Date.now(); despierta(); reproducir() })
+  despierta()
+
+  var pedir = raiz.requestFullscreen || raiz.webkitRequestFullscreen || raiz.webkitRequestFullScreen || raiz.mozRequestFullScreen, quieto
+  function ampliar() {
+    reproducir(); despierta()
+    if (pedir && !document.fullscreenElement && !document.webkitFullscreenElement) { var r = pedir.call(raiz); if (r && r.catch) r.catch(function () {}) }
+  }
+  document.addEventListener('click', ampliar)
+  document.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.keyCode === 13) { e.preventDefault(); ampliar() } })
+  document.addEventListener('mousemove', function () {
+    raiz.className = ''
+    clearTimeout(quieto)
+    quieto = setTimeout(function () { raiz.className = 'quieto' }, 4000)
+  })
+
+  setInterval(function () {
+    var x = new XMLHttpRequest()
+    x.open('GET', location.pathname + '?' + Date.now())
+    x.onload = function () {
+      var m = x.status === 200 && /EDICION = ([0-9]+)/.exec(x.responseText)
+      if (m && Number(m[1]) !== EDICION) location.replace(location.pathname + '?v=' + m[1])
+    }
+    x.send()
+  }, 300000)
+
+  if (location.search === '?info') { // What to photograph when something fails on a TV.
+    var info = document.createElement('div')
+    info.id = 'info'
+    document.body.appendChild(info)
+    setInterval(function () {
+      var q = video.getVideoPlaybackQuality ? video.getVideoPlaybackQuality() : {droppedVideoFrames: video.webkitDroppedFrameCount, totalVideoFrames: video.webkitDecodedFrameCount}
+      info.textContent = navigator.userAgent + '\nventana ' + window.innerWidth + 'x' + window.innerHeight +
+        '\nplan ' + (plan + 1) + ' de ' + planes.length + ' ' + planes[plan][0] + (planes[plan][1] ? ' en memoria ' + bajado + '%' : ' directo') + '  t=' + video.currentTime.toFixed(1) + '  listo=' + video.readyState + '  error=' + (video.error ? video.error.code : 'no') +
+        '\ncuadros perdidos: ' + q.droppedVideoFrames + ' de ' + q.totalVideoFrames
+    }, 500)
+  }
+})()
+</script>
+</body>
+</html>
