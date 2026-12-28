@@ -8,13 +8,16 @@
 <meta name="theme-color" content="#0c0502">
 <title>Il Cavallino</title>
 <style>
-@font-face { font-family: Poppins; font-weight: 500; src: url(fuentes/poppins-latin-500-normal.woff2) format("woff2"); }
-@font-face { font-family: Poppins; font-weight: 600; src: url(fuentes/poppins-latin-600-normal.woff2) format("woff2"); }
-@font-face { font-family: Montserrat; font-weight: 700; src: url(fuentes/montserrat-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: Poppins; font-weight: 500; src: url(fuentes/poppins-latin-500-normal.woff2) format("woff2"), url(fuentes/poppins-latin-500-normal.woff) format("woff"); }
+@font-face { font-family: Poppins; font-weight: 600; src: url(fuentes/poppins-latin-600-normal.woff2) format("woff2"), url(fuentes/poppins-latin-600-normal.woff) format("woff"); }
+@font-face { font-family: Montserrat; font-weight: 700; src: url(fuentes/montserrat-latin-700-normal.woff2) format("woff2"), url(fuentes/montserrat-latin-700-normal.woff) format("woff"); }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html, body { width: 100%; height: 100%; overflow: hidden; background: #0c0502; cursor: none; -webkit-user-select: none; user-select: none; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #0c0502; -moz-user-select: none; -webkit-user-select: none; user-select: none; }
 #tele { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; -webkit-transform-origin: 0 0; transform-origin: 0 0; color: #fffcf5; font-family: Poppins, Arial, sans-serif; }
-video { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+html.quieto, html.quieto * { cursor: none; }
+video, #foto { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: fill; }
+#foto { visibility: hidden; }
+#info { position: absolute; left: 0; top: 0; z-index: 9; padding: 16px; background: #000; color: #fff; font: 20px/1.5 monospace; white-space: pre-wrap; }
 .columna { position: absolute; left: 0; top: 0; opacity: 0; }
 .titulo { position: absolute; font: 700 35px/43px Montserrat, Arial, sans-serif; text-transform: uppercase; white-space: nowrap; border-bottom: 2px solid #c59942; padding-bottom: 14px; }
 .item { position: absolute; height: 80px; margin-top: -40px; display: flex; align-items: center; transition: color .28s; }
@@ -41,8 +44,9 @@ video { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
 </style>
 </head>
 <body>
+<video id="video" muted autoplay loop playsinline webkit-playsinline preload="auto" disablepictureinpicture></video>
+<img id="foto" alt="">
 <div id="tele">
-  <video id="video" src="fondo.mp4" muted autoplay loop playsinline webkit-playsinline preload="auto" disablepictureinpicture></video>
   <button id="ampliar">Presioná OK para pantalla completa</button>
 </div>
 <script src="catalogo.js"></script>
@@ -50,6 +54,7 @@ video { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
 // Plain ES5 on purpose: TV browsers are often several years old.
 (function () {
   var C = window.CATALOGO, tele = document.getElementById('tele'), video = document.getElementById('video'), boton = document.getElementById('ampliar')
+  var foto = document.getElementById('foto')
   var agotados = {}, version = null, activo = null, columnas = []
 
   function crear(tag, clase, texto, padre) {
@@ -127,9 +132,38 @@ video { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
     while (i < C.items.length && C.items[i].pantalla === p && agotados[C.items[i].id]) i++
     return i < C.items.length && C.items[i].pantalla === p ? C.items[i].desde : C.pantallas[p].caballo
   }
+  // The video sets the time. If it does not advance, photos and a clock take its place until it does.
+  var previo = Date.now(), avance = previo - 3000, vt = 0, fotos = false, reloj = 0, fotoId = '', destino = -1, saltado = 0
+  function ponerFoto(id) {
+    if (id === fotoId) return
+    fotoId = id
+    var im = new Image()
+    im.onload = function () { if (id === fotoId) { foto.src = im.src; if (fotos) foto.style.visibility = 'visible' } }
+    im.src = 'fotos/' + id + '.jpg'
+  }
+  function tiempo() {
+    var ahora = Date.now(), v = video.currentTime, d = v - vt, s
+    if (d) {
+      if (d > 0 && d < 1 && !video.paused && !video.seeking) { avance = ahora; if (fotos) { fotos = false; foto.style.visibility = 'hidden' } }
+      vt = v
+    }
+    if (!fotos && ahora - avance > 6000) { fotos = true; reloj = v; fotoId = '' }
+    if (fotos) {
+      reloj = (reloj + Math.min(1, (ahora - previo) / 1000)) % C.duracion
+      s = salto(reloj)
+      if (s !== null) reloj = s + .01
+      v = reloj
+    } else if (!video.seeking && video.readyState >= 2 && (s = salto(v)) !== null && (s !== destino || ahora - saltado > 5000)) {
+      // Once per target: some TVs land before it and would seek forever.
+      destino = s; saltado = ahora
+      video.currentTime = s + .02
+      v = s + .02
+    }
+    previo = ahora
+    return v
+  }
   function dibujar() {
-    var t = video.currentTime, s = video.seeking || video.readyState < 2 ? null : salto(t)
-    if (s !== null) { video.currentTime = s + .008; t = s + .008 }
+    var t = tiempo()
     var p = pantallaEn(t), h = t - C.pantallas[p].caballo, sig = (p + 1) % C.pantallas.length
     columnas.forEach(function (c) {
       var a = 0
@@ -138,6 +172,7 @@ video { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
       if (Math.abs(a - c.alfa) > .004) { c.alfa = a; c.e.style.opacity = a; c.e.style.visibility = a > .004 ? 'visible' : 'hidden' }
     })
     var i = itemEn(t), it = i < 0 || agotados[C.items[i].id] ? null : C.items[i]
+    if (fotos) ponerFoto(i < 0 ? 'fondo' : C.items[i].id)
     if (it !== activo) {
       if (activo) activo.e.classList.remove('activo')
       if (it) it.e.classList.add('activo')
@@ -150,38 +185,46 @@ video { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
   // Fill the whole screen; only very different shapes keep their proportion.
   function ajustar() {
     var w = window.innerWidth, h = window.innerHeight, x = w / 1920, y = h / 1080, dx = 0, dy = 0
-    if (Math.max(x / y, y / x) > 1.15) { x = y = Math.min(x, y); dx = (w - 1920 * x) / 2; dy = (h - 1080 * y) / 2 }
+    if (Math.max(x / y, y / x) > 1.25) { x = y = Math.min(x, y); dx = (w - 1920 * x) / 2; dy = (h - 1080 * y) / 2 }
     tele.style.webkitTransform = tele.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(' + x + ',' + y + ')'
+    ;[video, foto].forEach(function (e) { // Sized without transforms: TVs may draw video on a separate layer.
+      e.style.left = Math.floor(dx) + 'px'; e.style.top = Math.floor(dy) + 'px'
+      e.style.width = Math.ceil(1920 * x) + 'px'; e.style.height = Math.ceil(1080 * y) + 'px'
+    })
   }
   window.addEventListener('resize', ajustar)
   ajustar()
 
   function reproducir() { var r = video.play(); if (r && r.catch) r.catch(function () {}) }
+  var esTele = /vidaa|hisense|smart-?tv|hbbtv|tizen|web0s|webos|netcast|bravia|\baft|android tv|googletv|linux (armv7l|aarch64)/i.test(navigator.userAgent)
+  var fuentes = esTele ? ['fondo-tv.mp4', 'fondo.mp4'] : ['fondo.mp4', 'fondo-tv.mp4'], fuente = 0, cargado = 0
+  function cargar() { cargado = Date.now(); video.src = fuentes[fuente % 2]; video.load(); reproducir() }
   video.muted = true
-  reproducir()
   video.addEventListener('canplay', reproducir)
-  var ultimo = -1
+  video.addEventListener('ended', function () { video.currentTime = 0; reproducir() })
+  video.addEventListener('error', function () { fuente++; if (fuente === 1) cargar() })
+  cargar()
   setInterval(function () { // Recovers if the browser pauses or the connection drops.
-    if (video.error) { video.load(); reproducir() }
-    else if (video.paused || video.currentTime === ultimo) reproducir()
-    ultimo = video.currentTime
+    var ahora = Date.now()
+    if (ahora - avance > 60000 && ahora - cargado > 60000) cargar()
+    else if (!video.error && (video.paused || ahora - avance > 2000)) reproducir()
   }, 2000)
 
   function despierta() {
     if (navigator.wakeLock && document.visibilityState === 'visible') navigator.wakeLock.request('screen').catch(function () {})
   }
-  document.addEventListener('visibilitychange', function () { despierta(); reproducir() })
+  document.addEventListener('visibilitychange', function () { avance = previo = Date.now(); despierta(); reproducir() })
   despierta()
 
-  var raiz = document.documentElement, pedir = raiz.requestFullscreen || raiz.webkitRequestFullscreen, reloj
+  var raiz = document.documentElement, pedir = raiz.requestFullscreen || raiz.webkitRequestFullscreen || raiz.webkitRequestFullScreen || raiz.mozRequestFullScreen, espera, quieto
   function completa() {
-    return document.fullscreenElement || document.webkitFullscreenElement || (window.matchMedia && matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches) || (window.innerHeight >= screen.height - 2 && window.innerWidth >= screen.width - 2)
+    return document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || (window.matchMedia && matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches) || (window.innerHeight >= screen.height - 2 && window.innerWidth >= screen.width - 2)
   }
   function avisar() {
     if (!pedir || completa()) return
     boton.className = 'ver'
-    clearTimeout(reloj)
-    reloj = setTimeout(function () { boton.className = '' }, 8000)
+    clearTimeout(espera)
+    espera = setTimeout(function () { boton.className = '' }, 8000)
   }
   function ampliar() {
     boton.className = ''
@@ -190,8 +233,23 @@ video { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
   }
   document.addEventListener('click', ampliar)
   document.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.keyCode === 13) { e.preventDefault(); ampliar() } else avisar() })
-  document.addEventListener('mousemove', avisar)
+  document.addEventListener('mousemove', function () {
+    raiz.className = ''
+    clearTimeout(quieto)
+    quieto = setTimeout(function () { raiz.className = 'quieto' }, 4000)
+    avisar()
+  })
   setTimeout(avisar, 800)
+
+  if (location.search === '?info') { // What to photograph when something fails on a TV.
+    var info = crear('div', '', '', document.body)
+    info.id = 'info'
+    setInterval(function () {
+      info.textContent = navigator.userAgent + '\nventana ' + window.innerWidth + 'x' + window.innerHeight + '  pantalla ' + screen.width + 'x' + screen.height + '  x' + window.devicePixelRatio +
+        '\nmodo ' + (fotos ? 'FOTOS' : 'VIDEO') + '  ' + fuentes[fuente % 2] + '  t=' + video.currentTime.toFixed(1) + '  listo=' + video.readyState + '  red=' + video.networkState + '  error=' + (video.error ? video.error.code : 'no') +
+        '\npantalla completa: ' + (pedir ? 'disponible' : 'no disponible') + (completa() ? ', activa' : '')
+    }, 500)
+  }
 })()
 </script>
 </body>

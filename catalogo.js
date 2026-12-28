@@ -40,7 +40,7 @@
     p.inicio = t
     p.columnas.forEach(function (c) {
       c.items.forEach(function (it, i) {
-        if (!it.id) it.id = 'sabor-' + it.nombre.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-')
+        if (!it.id) it.id = 'sabor-' + it.nombre.toLowerCase().replace(/[áéíóúñ]/g, function (l) { return 'aeioun'.charAt('áéíóúñ'.indexOf(l)) }).replace(/[^a-z0-9]+/g, '-')
         it.tipo = p.tipo; it.pantalla = pi; it.y = c.fila + i * c.paso
         it.desde = t; t += p.paso; it.hasta = t
         items.push(it)
