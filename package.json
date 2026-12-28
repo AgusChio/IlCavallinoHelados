@@ -1,0 +1,12 @@
+{
+  "name": "il-cavallino-helados",
+  "private": true,
+  "scripts": {
+    "web": "node web/server.js",
+    "convex:dev": "convex dev --once",
+    "convex:prod": "convex deploy -y"
+  },
+  "dependencies": {
+    "convex": "^1.52.0"
+  }
+}

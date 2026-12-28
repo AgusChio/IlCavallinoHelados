@@ -13,3 +13,7 @@ render/prueba*/
 hoja.png
 # Se extrae de la rama pantallas-animadas (ver render/precios.cjs)
 render/pantallas-animadas/
+
+# Convex
+.env.local
+.env*.local
