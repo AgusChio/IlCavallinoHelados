@@ -5,41 +5,41 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#0c0502">
+<meta name="theme-color" content="#fff6e6">
 <title>Il Cavallino</title>
 <style>
 @font-face { font-family: Poppins; font-weight: 500; src: url(fuentes/poppins-latin-500-normal.woff2) format("woff2"), url(fuentes/poppins-latin-500-normal.woff) format("woff"); }
 @font-face { font-family: Poppins; font-weight: 600; src: url(fuentes/poppins-latin-600-normal.woff2) format("woff2"), url(fuentes/poppins-latin-600-normal.woff) format("woff"); }
 @font-face { font-family: Montserrat; font-weight: 700; src: url(fuentes/montserrat-latin-700-normal.woff2) format("woff2"), url(fuentes/montserrat-latin-700-normal.woff) format("woff"); }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html, body { width: 100%; height: 100%; overflow: hidden; background: #0c0502; -moz-user-select: none; -webkit-user-select: none; user-select: none; }
-#tele { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; -webkit-transform-origin: 0 0; transform-origin: 0 0; color: #fffcf5; font-family: Poppins, Arial, sans-serif; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #fff6e6; -moz-user-select: none; -webkit-user-select: none; user-select: none; }
+#tele { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; -webkit-transform-origin: 0 0; transform-origin: 0 0; color: #4a2511; font-family: Poppins, Arial, sans-serif; }
 html.quieto, html.quieto * { cursor: none; }
 video, #foto { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: fill; }
 #foto { visibility: hidden; }
 #info { position: absolute; left: 0; top: 0; z-index: 9; padding: 16px; background: #000; color: #fff; font: 20px/1.5 monospace; white-space: pre-wrap; }
 .columna { position: absolute; left: 0; top: 0; opacity: 0; }
-.titulo { position: absolute; font: 700 35px/43px Montserrat, Arial, sans-serif; text-transform: uppercase; white-space: nowrap; border-bottom: 2px solid #c59942; padding-bottom: 14px; }
+.titulo { position: absolute; font: 700 35px/43px Montserrat, Arial, sans-serif; text-transform: uppercase; white-space: nowrap; border-bottom: 3px solid #f3a3b6; padding-bottom: 14px; }
 .item { position: absolute; height: 80px; margin-top: -40px; display: flex; align-items: center; transition: color .28s; }
-.barra { position: absolute; left: 0; top: 7px; width: 5px; height: 66px; background: #e8b44e; -webkit-transform: scaleY(0); transform: scaleY(0); transition: -webkit-transform .28s, transform .28s; }
+.barra { position: absolute; left: 0; top: 7px; width: 6px; height: 66px; border-radius: 3px; background: #c8245a; -webkit-transform: scaleY(0); transform: scaleY(0); transition: -webkit-transform .28s, transform .28s; }
 .nombre { flex: none; font-weight: 600; font-size: 35px; line-height: 40px; white-space: nowrap; transition: -webkit-transform .28s, transform .28s; }
 .detalle { display: block; font-weight: 500; font-size: 25px; line-height: 28px; opacity: .8; }
-.puntos { flex: 1; height: 3px; margin: 20px 14px 0 22px; opacity: .42; background: radial-gradient(circle at 1.5px 1.5px, #e8b44e 1.4px, transparent 1.6px) right top / 11px 3px repeat-x; }
+.puntos { flex: 1; height: 3px; margin: 20px 14px 0 22px; opacity: .5; background: radial-gradient(circle at 1.5px 1.5px, #a8653c 1.4px, transparent 1.6px) right top / 11px 3px repeat-x; }
 .precio { flex: none; font-weight: 600; font-size: 36px; white-space: nowrap; }
 .sabores .nombre { font-size: 41px; line-height: 46px; }
-.activo { color: #e8b44e; }
+.activo { color: #c8245a; }
 .activo .barra { -webkit-transform: none; transform: none; }
 .activo .nombre { -webkit-transform: translateX(20px); transform: translateX(20px); }
 .sabores .barra { top: 14px; height: 52px; }
-.aviso { display: none; font-weight: 600; letter-spacing: 1.5px; color: #ff8a70; }
-.agotado .texto { opacity: .42; text-decoration: line-through; }
-.agotado .detalle { opacity: .42; }
+.aviso { display: none; font-weight: 600; letter-spacing: 1.5px; color: #a63d12; }
+.agotado .texto { opacity: .5; text-decoration: line-through; }
+.agotado .detalle { opacity: .5; }
 .agotado .aviso { display: block; }
 .agotado .puntos { opacity: .2; }
 .precios .aviso { font-size: 27px; }
 .precios .agotado .precio { display: none; }
 .sabores .aviso { font-size: 22px; line-height: 26px; }
-#ampliar { position: absolute; left: 50%; bottom: 60px; width: 760px; margin-left: -380px; padding: 24px; border: 2px solid #e8b44e; border-radius: 16px; background: #1b0e06; color: #fffcf5; font: 600 32px Poppins, Arial, sans-serif; opacity: 0; visibility: hidden; transition: opacity .3s, visibility .3s; }
+#ampliar { position: absolute; left: 50%; bottom: 60px; width: 760px; margin-left: -380px; padding: 24px; border: 0; border-radius: 16px; background: #c8245a; color: #fff; font: 600 32px Poppins, Arial, sans-serif; opacity: 0; visibility: hidden; transition: opacity .3s, visibility .3s; }
 #ampliar.ver { opacity: 1; visibility: visible; }
 </style>
 </head>
@@ -145,7 +145,7 @@ video, #foto { position: absolute; left: 0; top: 0; width: 100%; height: 100%; o
     fotoId = id
     var im = new Image()
     im.onload = function () { if (id === fotoId) { foto.src = im.src; if (fotos) foto.style.visibility = 'visible' } }
-    im.src = 'fotos/' + id + '.jpg'
+    im.src = 'fotos/' + id + '.jpg?crema'
   }
   function tiempo() {
     var ahora = Date.now(), v = video.currentTime + inicio, d = v - vt, s
@@ -202,15 +202,12 @@ video, #foto { position: absolute; left: 0; top: 0; width: 100%; height: 100%; o
   ajustar()
 
   function reproducir() { var r = video.play(); if (r && r.catch) r.catch(function () {}) }
-  var esTele = /vidaa|hisense|smart-?tv|hbbtv|tizen|web0s|webos|netcast|bravia|\baft|android tv|googletv|linux (armv7l|aarch64)/i.test(navigator.userAgent)
-  var fuentes = esTele ? ['fondo-tv.mp4', 'fondo.mp4'] : ['fondo.mp4', 'fondo-tv.mp4']
-  if (solo >= 0) fuentes = ['fondo-' + pagina + '.mp4', 'fondo-' + pagina + '.mp4']
-  var fuente = 0, cargado = 0
-  function cargar() { cargado = Date.now(); video.src = fuentes[fuente % 2]; video.load(); reproducir() }
+  var archivo = 'video-' + (solo < 0 ? 'todo' : pagina) + '.mp4', intentos = 0, cargado = 0
+  function cargar() { cargado = Date.now(); video.src = archivo; video.load(); reproducir() }
   video.muted = true
   video.addEventListener('canplay', reproducir)
   video.addEventListener('ended', function () { video.currentTime = 0; reproducir() })
-  video.addEventListener('error', function () { fuente++; if (fuente === 1) cargar() })
+  video.addEventListener('error', function () { if (++intentos === 1) cargar() })
   cargar()
   setInterval(function () { // Recovers if the browser pauses or the connection drops.
     var ahora = Date.now()
@@ -254,7 +251,7 @@ video, #foto { position: absolute; left: 0; top: 0; width: 100%; height: 100%; o
     info.id = 'info'
     setInterval(function () {
       info.textContent = navigator.userAgent + '\nventana ' + window.innerWidth + 'x' + window.innerHeight + '  pantalla ' + screen.width + 'x' + screen.height + '  x' + window.devicePixelRatio +
-        '\nmodo ' + (fotos ? 'FOTOS' : 'VIDEO') + '  ' + fuentes[fuente % 2] + '  t=' + video.currentTime.toFixed(1) + '  listo=' + video.readyState + '  red=' + video.networkState + '  error=' + (video.error ? video.error.code : 'no') +
+        '\nmodo ' + (fotos ? 'FOTOS' : 'VIDEO') + '  ' + archivo + '  t=' + video.currentTime.toFixed(1) + '  listo=' + video.readyState + '  red=' + video.networkState + '  error=' + (video.error ? video.error.code : 'no') +
         '\npantalla completa: ' + (pedir ? 'disponible' : 'no disponible') + (completa() ? ', activa' : '')
     }, 500)
   }

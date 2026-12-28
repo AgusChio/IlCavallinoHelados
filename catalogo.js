@@ -1,5 +1,5 @@
-// Productos, precios iniciales y ubicación en pantalla. Lo usan el servidor, la tele y el admin.
-// El orden de las columnas y de los productos sigue al de fondo.mp4 (ver render/web.cjs).
+// Productos, precios iniciales y ubicación en pantalla. Lo usan el servidor, la tele, el admin y render/.
+// El orden de las columnas y de los productos sigue al de los videos (ver render/web.cjs).
 (function (root) {
   var CABALLO = 3.5
   function sabores(titulo, x, w, nombres) {
@@ -33,7 +33,7 @@
       sabores(['Frutales'], 688, 480, ['Frutilla', 'Frutos del bosque', 'Cereza', 'Sandía', 'Mango', 'Naranja', 'Pomelo', 'Ananá', 'Limón'])]},
     {id: 'chocolates', url: 'sabores2', tipo: 'sabores', nombre: 'Chocolates y dulce de leche', paso: 2.3, columnas: [
       sabores(['Chocolates', 'y granizados'], 62, 470, ['Chocolate', 'Chocolate italiano', 'Chocolate suizo', 'Chocolate blanco', 'Gianduia', 'Tiramisú', 'Oreo', 'Granizado', 'Menta granizada']),
-      sabores(['Dulce de leche', 'y frutos secos'], 596, 610, ['Dulce de leche', 'Dulce de leche granizado', 'Dulce de leche con nuez', 'Flan con dulce de leche', 'Banana con dulce de leche', 'Tramontana', 'Almendrado', 'Pistacho', 'Cayote con nuez'])]}]
+      sabores(['Dulce de leche', 'y frutos secos'], 596, 580, ['Dulce de leche', 'Dulce de leche granizado', 'Dulce de leche con nuez', 'Flan con dulce de leche', 'Banana con dulce de leche', 'Tramontana', 'Almendrado', 'Pistacho', 'Cayote con nuez'])]}]
 
   var items = [], t = 0
   pantallas.forEach(function (p, pi) {
