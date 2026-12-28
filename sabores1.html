@@ -53,11 +53,12 @@ video, #foto { position: absolute; left: 0; top: 0; width: 100%; height: 100%; o
 <img id="foto" alt="">
 <div id="tele">
 </div>
+<script src="config.js?8"></script>
 <script src="catalogo.js?7"></script>
 <script>
 // Plain ES5 on purpose: TV browsers are often several years old.
 (function () {
-  var EDICION = 7 // Raise it on every release: open screens reload by themselves.
+  var EDICION = 8 // Raise it on every release: open screens reload by themselves.
   var C = window.CATALOGO, tele = document.getElementById('tele'), video = document.getElementById('video')
   var foto = document.getElementById('foto')
   // /precios, /sabores1 and /sabores2 repeat one screen, with its own video; the root goes through all of them.
@@ -65,7 +66,7 @@ video, #foto { position: absolute; left: 0; top: 0; width: 100%; height: 100%; o
   C.pantallas.forEach(function (p, i) { if (p.url === pagina) solo = i })
   if (solo >= 0) document.title = C.pantallas[solo].nombre + ' · Il Cavallino'
   var inicio = solo < 0 ? 0 : C.pantallas[solo].inicio, largo = solo < 0 ? C.duracion : C.pantallas[solo].fin - inicio
-  var agotados = {}, version = null, activo = null, columnas = []
+  var agotados = {}, activo = null, columnas = []
 
   function crear(tag, clase, texto, padre) {
     var e = document.createElement(tag)
@@ -115,22 +116,20 @@ video, #foto { position: absolute; left: 0; top: 0; width: 100%; height: 100%; o
   }
   function consultar() {
     var x = new XMLHttpRequest()
-    x.open('GET', 'api/estado?' + Date.now())
-    x.timeout = 8000
+    x.open('GET', window.API + '/estado')
+    x.timeout = 15000
     x.onload = function () {
       if (x.status !== 200) return
       var s
       try { s = JSON.parse(x.responseText) } catch (e) { return }
-      if (version && version !== s.version) { location.reload(); return }
-      version = s.version
       aplicar(s)
-      try { localStorage.setItem('estado', x.responseText) } catch (e) {}
+      try { localStorage.setItem('carta', x.responseText) } catch (e) {}
     }
-    x.onloadend = function () { if (x.status !== 404) setTimeout(consultar, 3000) } // 404: static hosting, without admin.
+    x.onloadend = function () { setTimeout(consultar, 20000) }
     x.send()
   }
   var guardado = null
-  try { guardado = JSON.parse(localStorage.getItem('estado')) } catch (e) {}
+  try { guardado = JSON.parse(localStorage.getItem('carta')) } catch (e) {}
   aplicar(guardado || {precios: {}, agotados: []})
   consultar()
 
