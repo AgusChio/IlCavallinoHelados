@@ -34,9 +34,10 @@ h1 { font: 700 26px/1.2 Montserrat, sans-serif; margin-bottom: 24px; }
 
 header { display: flex; align-items: center; gap: 10px; max-width: 1080px; margin: auto; padding: 16px 20px; }
 header img { height: 40px; }
-header h1, header a, header button { white-space: nowrap; }
+header h1, header button { white-space: nowrap; }
 header h1 { font-size: 20px; margin: 0 auto 0 0; }
-header a { color: var(--oro); font-weight: 600; padding: 10px 6px; text-underline-offset: 4px; }
+.teles { max-width: 1080px; margin: auto; padding: 0 20px 6px; color: var(--suave); }
+.teles a { display: inline-block; color: var(--oro); font-weight: 600; padding: 10px 6px; text-underline-offset: 4px; }
 nav { position: sticky; top: 0; z-index: 2; background: var(--fondo); border-bottom: 1px solid var(--linea); }
 nav div { display: flex; max-width: 1080px; margin: auto; padding: 0 20px; gap: 24px; }
 nav button { border: 0; border-bottom: 3px solid transparent; border-radius: 0; padding: 0 2px; min-height: 52px; color: var(--suave); }
@@ -65,7 +66,7 @@ dialog { margin: auto; width: min(400px, calc(100% - 32px)); border: 1px solid v
 dialog::backdrop { background: rgba(0, 0, 0, .7); }
 dialog h2 { border: 0; font-size: 20px; }
 dialog .acciones { display: flex; justify-content: flex-end; gap: 10px; }
-@media (max-width: 560px) { header { flex-wrap: wrap; } header h1 { width: calc(100% - 60px); } header a { margin-right: auto; } }
+@media (max-width: 560px) { header { flex-wrap: wrap; } header h1 { width: calc(100% - 60px); } }
 @media (max-width: 480px) { .estado { width: 98px; } .monto { width: 108px; } .fila { gap: 8px; } }
 </style>
 </head>
@@ -84,10 +85,10 @@ dialog .acciones { display: flex; justify-content: flex-end; gap: 10px; }
 <div id="panel" hidden>
   <header>
     <img src="caballo.png" alt=""><h1>Il Cavallino</h1>
-    <a href="/" target="_blank">Ver tele</a>
     <button id="cambiar">Cambiar clave</button>
     <button id="salir">Salir</button>
   </header>
+  <p class="teles">En la tele: <a href="/precios" target="_blank">Precios</a> <a href="/sabores1" target="_blank">Sabores 1</a> <a href="/sabores2" target="_blank">Sabores 2</a></p>
   <nav><div role="tablist">
     <button role="tab" id="tab-sabores" aria-controls="sabores" aria-selected="true">Sabores</button>
     <button role="tab" id="tab-precios" aria-controls="precios" aria-selected="false">Precios</button>

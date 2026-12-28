@@ -6,7 +6,7 @@
     return {titulo: titulo, x: x, w: w, y: 150, fila: 246, paso: 94, items: nombres.map(function (n) { return {nombre: n} })}
   }
   var pantallas = [
-    {id: 'precios', tipo: 'precios', nombre: 'Precios', paso: 2.6, columnas: [
+    {id: 'precios', url: 'precios', tipo: 'precios', nombre: 'Precios', paso: 2.6, columnas: [
       {titulo: ['Promos'], x: 56, w: 490, y: 78, fila: 152, paso: 84, items: [
         {id: 'promo-kilo-cuarto', nombre: 'Kilo + 1/4 Kilo', precio: 35000},
         {id: 'promo-2kg', nombre: '2 kg de Helado', precio: 40000}]},
@@ -28,10 +28,10 @@
         {id: 'espresso', nombre: 'Espresso', precio: 4000},
         {id: 'latte', nombre: 'Latte', precio: 5000},
         {id: 'mocca', nombre: 'Mocca', precio: 5000}]}]},
-    {id: 'cremas', tipo: 'sabores', nombre: 'Cremas y frutales', paso: 2.3, columnas: [
+    {id: 'cremas', url: 'sabores1', tipo: 'sabores', nombre: 'Cremas y frutales', paso: 2.3, columnas: [
       sabores(['Cremas', 'y mousses'], 88, 500, ['Americana', 'Vainilla', 'Crema rusa', 'Cielo', 'Coco', 'Higo a la crema', 'Frutilla a la crema', 'Mousse de durazno', 'Mousse de limón']),
       sabores(['Frutales'], 688, 480, ['Frutilla', 'Frutos del bosque', 'Cereza', 'Sandía', 'Mango', 'Naranja', 'Pomelo', 'Ananá', 'Limón'])]},
-    {id: 'chocolates', tipo: 'sabores', nombre: 'Chocolates y dulce de leche', paso: 2.3, columnas: [
+    {id: 'chocolates', url: 'sabores2', tipo: 'sabores', nombre: 'Chocolates y dulce de leche', paso: 2.3, columnas: [
       sabores(['Chocolates', 'y granizados'], 62, 470, ['Chocolate', 'Chocolate italiano', 'Chocolate suizo', 'Chocolate blanco', 'Gianduia', 'Tiramisú', 'Oreo', 'Granizado', 'Menta granizada']),
       sabores(['Dulce de leche', 'y frutos secos'], 596, 610, ['Dulce de leche', 'Dulce de leche granizado', 'Dulce de leche con nuez', 'Flan con dulce de leche', 'Banana con dulce de leche', 'Tramontana', 'Almendrado', 'Pistacho', 'Cayote con nuez'])]}]
 

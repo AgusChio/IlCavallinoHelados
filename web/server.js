@@ -2,7 +2,7 @@
 //      node server.js --clave X  cambia la clave del admin
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path'), os = require('node:os')
 const crypto = require('node:crypto')
-const {items} = require('./public/catalogo.js')
+const {items, pantallas} = require('./public/catalogo.js')
 
 const PORT = Number(process.env.PORT) || 8080
 const FILE = process.env.DATOS || path.join(__dirname, 'datos.json')
@@ -108,7 +108,7 @@ async function api(req, res, url) {
 
 const types = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff': 'font/woff', '.woff2': 'font/woff2', '.mp4': 'video/mp4'}
 function file(req, res, url) {
-  const name = url === '/' ? '/tv.html' : url === '/admin' || url === '/admin/' ? '/admin.html' : url
+  const name = url === '/' || pantallas.some(p => url === '/' + p.url) ? '/tv.html' : url === '/admin' || url === '/admin/' ? '/admin.html' : url
   const full = path.join(PUBLIC, name), st = full.startsWith(PUBLIC + path.sep) && fs.statSync(full, {throwIfNoEntry: false})
   if (!st || !st.isFile()) { res.writeHead(404, {'content-type': 'text/plain; charset=utf-8'}); return res.end('No existe.') }
   const ext = path.extname(full), etag = `"${st.size}-${Math.round(st.mtimeMs)}"`
@@ -149,5 +149,5 @@ http.createServer(async (req, res) => {
 }).listen(PORT, () => {
   const ips = Object.values(os.networkInterfaces()).flat().filter(i => i.family === 'IPv4' && !i.internal).map(i => i.address)
   console.log('\n  Il Cavallino está funcionando. No cierres esta ventana.\n')
-  for (const ip of ips.length ? ips : ['localhost']) console.log(`  Tele:   http://${ip}:${PORT}\n  Admin:  http://${ip}:${PORT}/admin\n`)
+  for (const ip of ips.length ? ips : ['localhost']) console.log([...pantallas.map(p => [p.nombre, p.url]), ['Admin', 'admin']].map(([n, u]) => `  ${n.padEnd(28)} http://${ip}:${PORT}/${u}`).join('\n') + '\n')
 })
