@@ -5,7 +5,7 @@ datos.json.tmp
 prueba*.json
 # Videos exportados y pruebas (se regeneran desde render/)
 *.mp4
-!web/public/fondo.mp4
+!web/public/fondo*.mp4
 *.log
 render/*.png
 render/galope/

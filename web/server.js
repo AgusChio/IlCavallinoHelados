@@ -106,7 +106,7 @@ async function api(req, res, url) {
   json(res, 404, {error: 'No existe.'})
 }
 
-const types = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.woff2': 'font/woff2', '.mp4': 'video/mp4'}
+const types = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff': 'font/woff', '.woff2': 'font/woff2', '.mp4': 'video/mp4'}
 function file(req, res, url) {
   const name = url === '/' ? '/tv.html' : url === '/admin' || url === '/admin/' ? '/admin.html' : url
   const full = path.join(PUBLIC, name), st = full.startsWith(PUBLIC + path.sep) && fs.statSync(full, {throwIfNoEntry: false})
