@@ -9,7 +9,8 @@
     {id: 'precios', url: 'precios', tipo: 'precios', nombre: 'Precios', paso: 2.6, columnas: [
       {titulo: ['Promos'], x: 56, w: 490, y: 78, fila: 152, paso: 84, items: [
         {id: 'promo-kilo-cuarto', nombre: 'Kilo + 1/4 Kilo', precio: 35000},
-        {id: 'promo-2kg', nombre: '2 kg de Helado', precio: 40000}]},
+        {id: 'promo-2kg', nombre: '2 kg de Helado', precio: 40000},
+        {id: 'promo-2-cuartos', nombre: '2 potes de 1/4 kg', precio: 20000, descuento: 20}]},
       {titulo: ['Helados por peso'], x: 592, w: 560, y: 78, fila: 152, paso: 84, items: [
         {id: 'kilo', nombre: 'Kilo de helado', precio: 28000},
         {id: 'medio', nombre: '1/2 Kilo', precio: 17000},
@@ -50,7 +51,9 @@
     t += CABALLO
     p.fin = t
   })
-  var api = {pantallas: pantallas, items: items, duracion: t}
+  // `precio` is the price before the discount, which is a percentage.
+  function conDescuento(precio, descuento) { return Math.round(precio * (100 - (descuento || 0)) / 100) }
+  var api = {conDescuento: conDescuento, pantallas: pantallas, items: items, duracion: t}
   if (typeof module === 'object') module.exports = api
   else root.CATALOGO = api
 })(this)

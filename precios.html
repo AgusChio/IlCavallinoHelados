@@ -26,6 +26,14 @@ video, #foto { position: absolute; left: 0; top: 0; width: 100%; height: 100%; o
 .precios .nombre:before, .sabores .item:before { display: none; }
 .nombre { flex: none; font-weight: 600; font-size: 35px; line-height: 40px; white-space: nowrap; position: relative; z-index: 0; -webkit-transform-origin: 0 50%; transform-origin: 0 50%; transition: -webkit-transform .28s, transform .28s; }
 .detalle { display: block; font-weight: 500; font-size: 25px; line-height: 28px; opacity: .8; }
+.oferta { display: none; font-weight: 600; font-size: 23px; line-height: 28px; white-space: nowrap; }
+.oferta b { display: inline-block; margin-right: 12px; padding: 0 12px; border-radius: 14px; background: #c21f4e; color: #fff; font-weight: 600; }
+.oferta s { font-weight: 500; }
+.detalle + .oferta { margin-left: 14px; }
+.rebaja .detalle, .rebaja .oferta { display: inline-block; vertical-align: top; }
+.rebaja .texto { display: block; }
+.agotado .oferta { display: none; }
+.precios .rebaja:before { height: 86px; margin-top: -43px; border-radius: 43px; }
 .puntos { flex: 1; height: 3px; margin: 20px 14px 0 22px; opacity: .5; background: radial-gradient(circle at 1.5px 1.5px, #a8653c 1.4px, transparent 1.6px) right top / 11px 3px repeat-x; }
 .precio { flex: none; font-weight: 600; font-size: 36px; white-space: nowrap; }
 .sabores .nombre { font-size: 46px; line-height: 50px; }
@@ -45,11 +53,11 @@ video, #foto { position: absolute; left: 0; top: 0; width: 100%; height: 100%; o
 <img id="foto" alt="">
 <div id="tele">
 </div>
-<script src="catalogo.js"></script>
+<script src="catalogo.js?7"></script>
 <script>
 // Plain ES5 on purpose: TV browsers are often several years old.
 (function () {
-  var EDICION = 6 // Raise it on every release: open screens reload by themselves.
+  var EDICION = 7 // Raise it on every release: open screens reload by themselves.
   var C = window.CATALOGO, tele = document.getElementById('tele'), video = document.getElementById('video')
   var foto = document.getElementById('foto')
   // /precios, /sabores1 and /sabores2 repeat one screen, with its own video; the root goes through all of them.
@@ -78,6 +86,10 @@ video, #foto { position: absolute; left: 0; top: 0; width: 100%; height: 100%; o
         var n = crear('div', 'nombre', '', e)
         crear('span', 'texto', it.nombre, n)
         if (it.detalle) crear('span', 'detalle', it.detalle, n)
+        if (it.precio) {
+          var o = crear('span', 'oferta', '', n)
+          it.eDescuento = crear('b', '', '', o); it.eAntes = crear('s', '', '', o)
+        }
         if (it.precio) { crear('div', 'puntos', '', e); it.ePrecio = crear('div', 'precio', '', e) }
         crear('div', 'aviso', 'AGOTADO', it.precio ? e : n)
         it.e = e
@@ -91,7 +103,13 @@ video, #foto { position: absolute; left: 0; top: 0; width: 100%; height: 100%; o
     agotados = {}
     s.agotados.forEach(function (id) { agotados[id] = true })
     C.items.forEach(function (it) {
-      if (it.ePrecio) it.ePrecio.textContent = pesos(s.precios[it.id] || it.precio)
+      if (it.ePrecio) {
+        var precio = s.precios[it.id] || it.precio, d = s.descuentos && s.descuentos[it.id] !== undefined ? s.descuentos[it.id] : it.descuento || 0
+        it.ePrecio.textContent = pesos(C.conDescuento(precio, d))
+        it.eDescuento.textContent = d + '% OFF'
+        it.eAntes.textContent = pesos(precio)
+        it.e.classList[d ? 'add' : 'remove']('rebaja')
+      }
       it.e.classList[agotados[it.id] ? 'add' : 'remove']('agotado')
     })
   }
@@ -142,7 +160,7 @@ video, #foto { position: absolute; left: 0; top: 0; width: 100%; height: 100%; o
     fotoId = id
     var im = new Image()
     im.onload = function () { if (id === fotoId) { foto.src = im.src; if (fotos) foto.style.visibility = 'visible' } }
-    im.src = 'fotos/' + id + '.jpg?4'
+    im.src = 'fotos/' + id + '.jpg?5'
   }
   function tiempo() {
     var ahora = Date.now(), v = video.currentTime + inicio, d = v - vt, s
@@ -199,7 +217,7 @@ video, #foto { position: absolute; left: 0; top: 0; width: 100%; height: 100%; o
   ajustar()
 
   function reproducir() { var r = video.play(); if (r && r.catch) r.catch(function () {}) }
-  var archivo = 'video-' + (solo < 0 ? 'todo' : pagina) + '.mp4?5', fuente = '', enMemoria = false, bajado = 0, fallas = 0, cargado = 0
+  var archivo = 'video-' + (solo < 0 ? 'todo' : pagina) + '.mp4?6', fuente = '', enMemoria = false, bajado = 0, fallas = 0, cargado = 0
   // Played from memory: streaming it froze the picture whenever the connection slowed down.
   function bajar() {
     var x = new XMLHttpRequest(), ultimo = Date.now(), control
