@@ -77,7 +77,7 @@ const rgb = (v,a=1) => `rgba(${v.map(Math.round).join()},${a})`
 
 const img = {}, turnos = new Map(), marca = {horse:new Path2D(OFI.horse),name:new Path2D(OFI.name),by:new Path2D(OFI.by)}
 const lienzo = (w,h,f) => { const o = createCanvas(w,h); f(o.getContext('2d')); return o }
-async function giro(i,k) { // Scoop i, turned to frame k of 49.
+async function toma(i,k) { // Scoop i, turned to frame k of 49.
   const id = [i,k].map(v=>String(v).padStart(2,'0')).join('_')
   if(turnos.has(id)) return turnos.get(id)
   if(turnos.size>60) turnos.delete(turnos.keys().next().value)
@@ -85,7 +85,17 @@ async function giro(i,k) { // Scoop i, turned to frame k of 49.
   turnos.set(id,im)
   return im
 }
-const vuelta = (t,len) => Math.round(48*(1-(1-clamp((t-.1)/len))**1.9))
+const mezclas = [...Array(16)].map(()=>createCanvas(720,720))
+let turnoMezcla = 0
+async function giro(i,k) { // Blends neighbouring frames: rounding made the slow end of the turn jump.
+  const a = Math.floor(k), f = k-a, im = await toma(i,a)
+  if(f<.02) return im
+  const sig = await toma(i,Math.min(48,a+1)), o = mezclas[turnoMezcla++%mezclas.length], g = o.getContext('2d')
+  g.globalAlpha = 1; g.clearRect(0,0,720,720); g.drawImage(im,0,0)
+  g.globalAlpha = f; g.drawImage(sig,0,0)
+  return o
+}
+const vuelta = (t,len) => 48*(1-(1-clamp((t-.1)/len))**1.9)
 const sale = (t,step) => clamp((t-step+.45)/.45) // Everything leaves within its own time, so sold-out items can be skipped.
 // Crops the transparent margin so pieces can be placed by their real size.
 function trim(im,scale=1,blur=0) {
