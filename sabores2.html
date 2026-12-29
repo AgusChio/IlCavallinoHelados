@@ -26,27 +26,33 @@ video, #foto { position: absolute; left: 0; top: 0; width: 100%; height: 100%; o
 .oculta { opacity: 0; }
 .titulo { position: absolute; font: 800 38px/43px "Red Hat Display", Arial, sans-serif; text-transform: uppercase; white-space: nowrap; border-bottom: 5px solid #ffb92e; padding-bottom: 10px; }
 .sabores .titulo { font-size: 51px; line-height: 54px; border-width: 7px; padding-bottom: 14px; }
+.ingles { display: block; font-weight: 500; font-size: 22px; line-height: 25px; opacity: .8; }
+.titulo .ingles { font-family: Poppins, Arial, sans-serif; text-transform: none; }
+.sabores .ingles { font-size: 25px; line-height: 27px; }
 .item { position: absolute; height: 80px; margin-top: -40px; display: flex; align-items: center; z-index: 0; }
 #foco { position: absolute; left: 0; top: -38px; height: 76px; border-radius: 38px; background: #ffb92e; opacity: 0; will-change: transform, opacity; }
 #foco.ver { opacity: 1; }
 #foco.desliza { transition: -webkit-transform .28s, transform .28s; }
-#foco.alto { top: -43px; height: 86px; border-radius: 43px; }
+#foco.alto { top: -45px; height: 90px; border-radius: 45px; }
 .nombre { flex: none; font-weight: 600; font-size: 35px; line-height: 40px; white-space: nowrap; position: relative; z-index: 0; }
-.detalle { display: block; font-weight: 500; font-size: 25px; line-height: 28px; opacity: .8; }
-.oferta { display: none; font-weight: 600; font-size: 23px; line-height: 28px; white-space: nowrap; }
-.oferta b { display: inline-block; margin-right: 12px; padding: 0 12px; border-radius: 14px; background: #c21f4e; color: #fff; font-weight: 600; }
+.detalle { display: block; font-weight: 500; font-size: 22px; line-height: 28px; opacity: .8; }
+.valor { flex: none; text-align: right; }
+.oferta { display: none; font-weight: 600; font-size: 19px; line-height: 25px; white-space: nowrap; }
+.oferta b { display: inline-block; margin-right: 6px; padding: 0 8px; border-radius: 13px; background: #c21f4e; color: #fff; font-weight: 600; }
 .oferta s { font-weight: 500; }
-.detalle + .oferta { margin-left: 14px; }
-.rebaja .detalle, .rebaja .oferta { display: inline-block; vertical-align: top; }
-.rebaja .texto { display: block; }
+.rebaja .oferta { display: block; }
 .agotado .oferta { display: none; }
 .puntos { flex: 1; height: 3px; margin: 20px 14px 0 22px; opacity: .5; background: radial-gradient(circle at 1.5px 1.5px, #a8653c 1.4px, transparent 1.6px) right top / 11px 3px repeat-x; }
-.precio { flex: none; font-weight: 600; font-size: 36px; white-space: nowrap; }
+.rebaja .puntos { margin-left: 3px; margin-right: 3px; }
+.precio { font-weight: 600; font-size: 36px; line-height: 40px; white-space: nowrap; }
 .sabores .nombre { font-size: 46px; line-height: 50px; }
 .aviso { display: none; font-weight: 600; letter-spacing: 1.5px; color: #a63d12; }
 .agotado .texto { opacity: .5; text-decoration: line-through; }
 .agotado .detalle { opacity: .5; }
 .agotado .aviso { display: block; }
+.sabores .agotado .ingles { display: none; }
+.agotado .nombre .ingles { opacity: .5; }
+.precios .aviso small { display: block; font-size: 19px; line-height: 20px; text-align: right; }
 .agotado .puntos { opacity: .2; }
 .precios .aviso { font-size: 27px; }
 .precios .agotado .precio { display: none; }
@@ -60,11 +66,11 @@ video, #foto { position: absolute; left: 0; top: 0; width: 100%; height: 100%; o
   <div id="foco"></div>
 </div>
 <script src="config.js?8"></script>
-<script src="catalogo.js?7"></script>
+<script src="catalogo.js?12"></script>
 <script>
 // Plain ES5 on purpose: TV browsers are often several years old.
 (function () {
-  var EDICION = 11 // Raise it on every release: open screens reload by themselves.
+  var EDICION = 12 // Raise it on every release: open screens reload by themselves.
   var C = window.CATALOGO, tele = document.getElementById('tele'), video = document.getElementById('video')
   var foto = document.getElementById('foto')
   // /precios, /sabores1 and /sabores2 repeat one screen, with its own video; the root goes through all of them.
@@ -85,20 +91,25 @@ video, #foto { position: absolute; left: 0; top: 0; width: 100%; height: 100%; o
     p.columnas.forEach(function (c) {
       var col = crear('div', 'columna ' + p.tipo, '', tele), t = crear('div', 'titulo', '', col)
       c.titulo.forEach(function (linea) { crear('div', '', linea, t) })
+      crear('span', 'ingles', c.en, t)
       t.style.left = c.x + 'px'; t.style.width = c.w + 'px'
-      t.style.top = c.y - 34 - (c.titulo.length - 1) * (p.tipo === 'sabores' ? 54 : 43) + 'px'
+      t.style.top = c.y - (p.tipo === 'sabores' ? 57 : 56) - (c.titulo.length - 1) * (p.tipo === 'sabores' ? 54 : 43) + 'px'
       c.items.forEach(function (it) {
         var e = crear('div', 'item', '', col)
         e.style.left = c.x + 'px'; e.style.width = c.w + 'px'; e.style.top = it.y + 'px'
         var n = crear('div', 'nombre', '', e)
         crear('span', 'texto', it.nombre, n)
-        if (it.detalle) crear('span', 'detalle', it.detalle, n)
+        if (it.detalle) crear('span', 'detalle', it.detalle + ' · ' + it.en, n)
+        else if (it.en) crear('span', 'ingles', it.en, n)
         if (it.precio) {
-          var o = crear('span', 'oferta', '', n)
+          crear('div', 'puntos', '', e)
+          var valor = crear('div', 'valor', '', e)
+          it.ePrecio = crear('div', 'precio', '', valor)
+          var o = crear('div', 'oferta', '', valor)
           it.eDescuento = crear('b', '', '', o); it.eAntes = crear('s', '', '', o)
         }
-        if (it.precio) { crear('div', 'puntos', '', e); it.ePrecio = crear('div', 'precio', '', e) }
-        crear('div', 'aviso', 'AGOTADO', it.precio ? e : n)
+        var a = crear('div', 'aviso', it.precio ? 'AGOTADO' : 'AGOTADO · SOLD OUT', it.precio ? e : n)
+        if (it.precio) crear('small', '', 'SOLD OUT', a)
         it.e = e; it.columna = c
       })
       columnas.push({e: col, pantalla: pi, derecha: c.x > 500, visible: null})
@@ -198,7 +209,7 @@ video, #foto { position: absolute; left: 0; top: 0; width: 100%; height: 100%; o
     if (!it) { foco.className = ''; return }
     var c = it.columna, ancho = it.precio ? c.w : it.e.querySelector('.nombre').offsetWidth
     var lugar = 'translate(' + (c.x - 22) + 'px,' + it.y + 'px)'
-    foco.className = 'ver' + (activo && activo.columna === c ? ' desliza' : '') + (it.e.classList.contains('rebaja') ? ' alto' : '')
+    foco.className = 'ver' + (activo && activo.columna === c ? ' desliza' : '') + (it.precio ? '' : ' alto')
     foco.style.width = ancho + 44 + 'px'
     foco.style.webkitTransform = lugar; foco.style.transform = lugar
   }
