@@ -44,7 +44,8 @@ const lista = [
   {x:592, w:560, y:1, titulo:'VASOS Y CUCURUCHOS', items:[
     ['Vasito plástico','1 bocha','5.000',{partes:[{key:'plastico',w:430,scoops:[['frutilla*',0,40,1]]}],sueltos:['frutilla','crema','frutilla2','frutilla2','crema2','frutilla']}],
     ['Vasito','2 bochas','7.000',{partes:[{key:'vasito',w:440,scoops:[['chocolate*',-88,-30,.74],['americana',84,28,.76]]}],sueltos:['choco','crema','choco2','choco2','crema2','choco']}],
-    ['Capelina','3 bochas, crema y cereza','9.000',{partes:[{key:'capelina',w:560,scoops:[['vainilla*',0,-66,.47],['chocolate',-90,6,.46],['frutilla',90,10,.46]],copete:[-4,-170,.36]}],sueltos:['frutilla','crema','cereza','frutilla2','choco2','cereza']}],
+    ['Capelina','3 bochas, crema y cereza','9.000',{partes:[{key:'capelina',w:580,abanico:[128,-60,.36,.32],scoops:[['vainilla',-14,-64,.46],['chocolate',-92,14,.46],['frutilla',88,18,.45]],salsa:[1,2],copete:[-20,-166,.35],
+      confites:[[-168,26,1],[-4,-2,3],[16,30,0],[-26,36,2],[166,26,0],[62,42,1],[-112,42,0],[122,42,2],[-70,46,3]]}],sueltos:['frutilla','crema','cereza','frutilla2','choco2','cereza']}],
     ['Cucurucho','1 bocha','6.000',{partes:[cono(2.4,'vainilla*')],sueltos:['crema','oblea','crema2','crema2','choco2','crema']}],
     ['Cucurucho','2 bochas','8.000',{partes:[cono(1.7,'ddl','frutilla*')],sueltos:['frutilla','oblea','choco2','frutilla2','choco','frutilla']}],
     ['Cucurucho sin TACC','1 bocha','6.500',{partes:[cono(2.4,'pistacho*')],sueltos:['crema','crema2','choco2','crema2','choco','crema'],tacc:1}],
@@ -129,12 +130,13 @@ async function load() {
     g.fillStyle = q; g.fillRect(0,0,900,900)
   })
   img.cono = trim(img.conoCaja)
-  for(const f of fs.readdirSync('piezas/3d').filter(f=>f!=='hoja.png' && !/^i-|-frente/.test(f) && !bebidas[f.slice(0,-4)])) img[f.slice(0,-4)] = trim(await loadImage('piezas/3d/'+f))
+  for(const f of fs.readdirSync('piezas/3d').filter(f=>f!=='hoja.png' && !/^i-|-frente/.test(f) && !bebidas[f.slice(0,-4)] && !f.startsWith('salsa-'))) img[f.slice(0,-4)] = trim(await loadImage('piezas/3d/'+f))
   for(const n of ['kilo','medio','cuarto','vasito','plastico','capelina']) { // The front layer shares the crop of the whole piece.
     const [x0,y0,x1,y1] = img[n].box, o = createCanvas(x1-x0,y1-y0)
     o.getContext('2d').drawImage(await loadImage(`piezas/3d/${n}-frente.png`),-x0,-y0)
     img[n+'-frente'] = o
   }
+  for(let i=0;i<10;i++) { const im = await loadImage(`piezas/3d/salsa-${i}.png`); img['salsa-'+i] = lienzo(600,600,g=>{ g.imageSmoothingQuality = 'high'; g.drawImage(im,0,0,600,600) }) }
   for(const it of items) acomodar(it)
 }
 
@@ -233,7 +235,9 @@ function part(p,n,t,step,prev,next) {
     const u = t-j*.07, o = clamp(out*1.2-(p.scoops.length-1-j)*.2/p.scoops.length)
     if(u<0 || o>=1) return
     const [name,x,y,w] = f(q,j)
-    c.save(); vuelo(x,y+(out>0 ? 0 : dy),u,o); bola(p.vistas[j],0,0,w,name.endsWith('*')); c.restore()
+    c.save(); vuelo(x,y+(out>0 ? 0 : dy),u,o); bola(p.vistas[j],0,0,w,name.endsWith('*'))
+    if(p.salsa?.includes(j) && t>.92) { const z = 1400/1080*w*.97; c.drawImage(img['salsa-'+Math.min(9,Math.floor((t-.92)/.5*10))],-z/2,-.47*w-z/2,z,z) }
+    c.restore()
   })
   if(p.key==='cono') {
     const w = 248*g.k
@@ -244,12 +248,16 @@ function part(p,n,t,step,prev,next) {
   const k = g.w/490
   sombra(g,ease(t/.36)*(1-out))
   c.drawImage(im,g.x-g.w/2,g.y-g.h+dy,g.w,g.h)
+  const cae = (im,x,y,ancho,u,ang=0) => { if(u<=0 || out>=1) return; c.save(); vuelo(g.x+x*k,g.rim+y*k+(out>0 ? 0 : dy),u,out); c.rotate(ang); c.drawImage(im,-ancho/2,-ancho*im.height/im.width,ancho,ancho*im.height/im.width); c.restore() }
+  if(p.abanico) { const [x,y,w,ang] = p.abanico; cae(img.abanico,x,y,w*g.w,t-.02,ang) }
   c.save() // Below the rim the scoops stay inside the vessel.
   if(out<=0) { c.beginPath(); c.rect(0,-1200,W,g.rim+dy+1200); c.rect(g.x-g.w*.468,g.rim+dy-1,g.w*.936,400); c.clip() }
   bochas(([name,x,y,w])=>[name,g.x+x*k,g.rim+(y+44)*k,w*g.w*.94])
   if(p.copete) { // Whipped cream and then the cherry, on top of the scoops.
-    const [x,y,w] = p.copete, a = img.copete, b = img.guinda, wa = w*g.w, ha = wa*a.height/a.width, wb = wa*.36, X = g.x+x*k, Y = g.rim+y*k+(out>0 ? 0 : dy)
-    for(const [im,u,ancho,base] of [[a,t-.34,wa,Y],[b,t-.62,wb,Y-ha*.86]]) if(u>0 && out<1) { c.save(); vuelo(X,base,u,out); c.drawImage(im,-ancho/2,-ancho*im.height/im.width,ancho,ancho*im.height/im.width); c.restore() }
+    const [x,y,w] = p.copete, wa = w*g.w, a = img.copete
+    cae(a,x,y,wa,t-.34)
+    cae(img.guinda,x,y-wa*a.height/a.width*.86/k,wa*.36,t-.62)
+    p.confites?.forEach(([X,Y,i],j)=>cae(img['confite-'+i],X,Y,.072*g.w,t-.7-j*.035))
   }
   c.restore()
   c.drawImage(img[p.key+'-frente'],g.x-g.w/2,g.y-g.h+dy,g.w,g.h)
@@ -407,7 +415,7 @@ async function frame(time,list=items,step=P) {
     const it = list[n], t = time-n*step, left = step-t, prev = list[n-1], next = list[n+1]
     background(prev ? prev.color : reposo,it.color,out3((t-.2)/.75),time,len,e)
     if(prices) {
-      for(const p of it.partes) if(p.scoops) p.vistas = await Promise.all(p.scoops.map(q=>giro(numero(q),vuelta(t,step))))
+      for(const p of it.partes) if(p.scoops) p.vistas = await Promise.all(p.scoops.map(q=>giro(numero(q),vuelta(t,p.salsa ? 1.05 : step))))
       for(const p of it.partes) if(!p.scoops) p.cuadro = await servir(p.key,t)
       alrededor(it,n,t,step,e,false)
       c.save(); balanceo(e,time)

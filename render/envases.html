@@ -188,6 +188,32 @@ const flan = () => at(group(lathe([[0,-.36],[.56,-.36],[.58,-.32],[.44,.28],[.4,
   lathe([[.0,.36],[.4,.35],[.455,.3],[.475,.16]],mat('#8f3d10',{roughness:.12,clearcoat:1})),
   [...Array(9)].map((_,i)=>{ const q = i/9*tau, l = .1+.12*((i*37)%5)/5, o = at(new T.Mesh(new T.SphereGeometry(.07,20,16),mat('#8f3d10',{roughness:.12,clearcoat:1})),Math.sin(q)*.475,.16-l*.5,Math.cos(q)*.475); o.scale.y = 1+l*7; return o })),0,0,0)
 
+// Waffle: colour and relief share the same tile.
+const waffle = () => {
+  const tile = (hueco,filo,blur) => { const t = canvasTex(256,256,(g,w)=>{ g.fillStyle = hueco; g.fillRect(0,0,w,w); g.filter = `blur(${blur}px)`; g.strokeStyle = filo; g.lineWidth = 50
+      for(const o of [-w,0,w]) for(const d of [1,-1]) { g.beginPath(); g.moveTo(-w+o,d>0 ? -w : 2*w); g.lineTo(2*w+o,d>0 ? 2*w : -w); g.stroke() }
+      g.filter = 'none' }); t.wrapS = t.wrapT = T.RepeatWrapping; return t }
+  const b = tile('#000','#fff',11); b.colorSpace = T.NoColorSpace
+  return mat('#fff',{map:tile('#b9702b','#e3a553',7),bumpMap:b,bumpScale:5,roughness:.62})
+}
+const canasta = front => { // Edible bowl with a ruffled edge.
+  const o = grilla(front ? 220 : 440,90,waffle())
+  o.poner((q,v)=>{
+    const a = front ? -PI/2+q/2 : q, h = v<.47 ? v/.47 : v>.53 ? (1-v)/.47 : 1, dentro = clamp((v-.47)/.06), ola = Math.cos(a*7+.5)*h*h
+    const R = .5+.7*Math.pow(h,.8)+.075*ola-.065*dentro, y = .02+.9*Math.pow(h,1.2)-.075*ola+(v>.46 && v<.54 ? .02*Math.sin((v-.46)/.08*PI) : 0)
+    return [Math.sin(a)*R,y,Math.cos(a)*R,a*3.18,h*2.7]
+  })
+  return group(o,!front && lathe([[0,.05],[.5,.05]],mat('#b9702b')))
+}
+const abanico = () => { const s = new T.Shape(); s.moveTo(-.05,0); s.lineTo(-.52,1.02); s.absarc(0,0,1.145,PI/2+.47,PI/2-.47,true); s.lineTo(.05,0); s.closePath()
+  const m = waffle(); for(const t of [m.map,m.bumpMap]) t.repeat.set(5.6,5.6); return at(new T.Mesh(new T.ExtrudeGeometry(s,{depth:.05,bevelSize:.02,bevelThickness:.02,curveSegments:40}),m),0,-.55,0) }
+const salsa = q => { // Chocolate sauce running down a scoop of radius 1.
+  const gotas = [[.1,.6,.13],[-.4,.26,.12],[.58,.36,.14],[-.86,.7,.13],[1.12,.58,.13],[-1.45,.45,.14],[1.7,.4,.13],[2.5,.4,.2],[-2.4,.4,.2]], o = grilla(520,70,mat('#2b0f05',{roughness:.1,clearcoat:1,clearcoatRoughness:.04}))
+  o.poner((a0,v)=>{ const a = a0>PI ? a0-tau : a0, g = gotas.reduce((n,[c,l,w])=>n+l*Math.exp(-(((a-c)/w/1.05)**4)),0), largo = q*(.62+.06*Math.sin(a*5+1))+q*q*g, th = v*largo
+    const R = 1+.05*Math.sqrt(clamp((1-v)/.1))+.022*g*Math.exp(-(((v-.9)/.07)**2)); return [Math.sin(a)*Math.sin(th)*R,Math.cos(th)*R,Math.cos(a)*Math.sin(th)*R] })
+  return at(group(o),0,0,0,.22) }
+const confite = (c,...giro) => () => { const o = new T.Mesh(new T.SphereGeometry(.3,48,32),mat(c,{roughness:.16,clearcoat:1})); o.scale.set(1,.56,1); return at(group(o),0,0,0,...giro) }
+
 // name: [builder(front), pixels per unit, camera tilt, has a separate front layer]
 const list = {
   kilo:[tub(1.28,1.55,1.95,{size:.6,y:.52}),340,9,1],
@@ -195,8 +221,9 @@ const list = {
   cuarto:[tub(.92,1.12,1.18,{size:.64,y:.52}),480,9,1],
   vasito:[tub(.72,1.04,1.3,{size:.52,y:.47}),500,9,1],
   plastico:[ribbed,520,9,1],
-  capelina:[front=>group(tub(.6,.96,.92,{size:.66,y:.52})(front), // Wide brim, like an upturned hat.
-    lathe([[.96,.88],[1.1,.92],[1.24,1.0],[1.3,1.06],[1.29,1.09],[1.25,1.07],[1.1,.98],[.95,.93]],mat('#f6efe2',{roughness:.3,clearcoat:.5}),front)),480,9,1],
+  capelina:[canasta,480,9,1], abanico:[abanico,900,0],
+  ...Object.fromEntries([...Array(10)].map((_,i)=>['salsa-'+i,[()=>salsa((i+1)/10),540,0]])),
+  'confite-0':[confite('#d3221c',.5,0,.35),1500,0], 'confite-1':[confite('#f5b41c',.9,0,-.4),1500,0], 'confite-2':[confite('#3a9d3f',.35,0,.7),1500,0], 'confite-3':[confite('#ee7318',1.1,0,.2),1500,0],
   copete:[()=>cream(.85,1.0),480,9], guinda:[()=>at(cherry(),0,.27),900,9],
   'i-choco':[()=>at(block(2),0,0,0,1,.4,.35),700,0], 'i-choco2':[()=>at(block(1),0,0,0,.6,-.7,-.3),800,0],
   'i-grano':[()=>at(bean(),0,0,0,-.25,.35,.6),850,0], 'i-grano2':[()=>at(bean(),0,0,0,.5,-.5,-.7),850,0],
