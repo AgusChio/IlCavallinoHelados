@@ -66,11 +66,11 @@ video, #foto { position: absolute; left: 0; top: 0; width: 100%; height: 100%; o
   <div id="foco"></div>
 </div>
 <script src="config.js?8"></script>
-<script src="catalogo.js?12"></script>
+<script src="catalogo.js?13"></script>
 <script>
 // Plain ES5 on purpose: TV browsers are often several years old.
 (function () {
-  var EDICION = 12 // Raise it on every release: open screens reload by themselves.
+  var EDICION = 13 // Raise it on every release: open screens reload by themselves.
   var C = window.CATALOGO, tele = document.getElementById('tele'), video = document.getElementById('video')
   var foto = document.getElementById('foto')
   // /precios, /sabores1 and /sabores2 repeat one screen, with its own video; the root goes through all of them.
@@ -180,7 +180,7 @@ video, #foto { position: absolute; left: 0; top: 0; width: 100%; height: 100%; o
     fotoId = id
     var im = new Image()
     im.onload = function () { if (id === fotoId) { foto.src = im.src; foto.className = foto.className === 'a' ? 'b' : 'a'; if (fotos) foto.style.visibility = 'visible' } }
-    im.src = 'fotos/' + id + '.jpg?7'
+    im.src = 'fotos/' + id + '.jpg?8'
   }
   function tiempo() {
     var ahora = Date.now(), v = video.currentTime + inicio, d = v - vt, s
@@ -248,7 +248,7 @@ video, #foto { position: absolute; left: 0; top: 0; width: 100%; height: 100%; o
   function reproducir() { var r = video.play(); if (r && r.catch) r.catch(function () {}) }
   // TVs get a 720p version that is easier to decode; ?hd asks for the full one.
   var esTele = /vidaa|hisense|smart-?tv|hbbtv|tizen|web0s|webos|netcast|bravia|\baft|android tv|googletv|linux (armv7l|aarch64)/i.test(navigator.userAgent)
-  var nombre = 'video-' + (solo < 0 ? 'todo' : pagina), LIVIANO = nombre + '-tv.mp4?9', HD = nombre + '.mp4?9'
+  var nombre = 'video-' + (solo < 0 ? 'todo' : pagina), LIVIANO = nombre + '-tv.mp4?10', HD = nombre + '.mp4?10'
   // Ways to play, in order: [file, from memory]. From memory a slow connection cannot freeze the picture,
   // but not every TV accepts every way, so when one gives an error or does not move the next one is tried.
   var planes = solo < 0 ? [[LIVIANO, true], [LIVIANO, false]] : esTele && location.search !== '?hd' ? [[LIVIANO, true], [LIVIANO, false], [HD, false], [HD, true]] : [[HD, true], [HD, false], [LIVIANO, false]]

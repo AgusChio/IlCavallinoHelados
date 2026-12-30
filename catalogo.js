@@ -16,9 +16,10 @@
         {id: 'kilo', en: '1 kg of ice cream', nombre: 'Kilo de helado', precio: 28000},
         {id: 'medio', en: '1/2 kg tub', nombre: '1/2 Kilo', precio: 17000},
         {id: 'cuarto', en: '1/4 kg tub', nombre: '1/4 Kilo', precio: 10000}]},
-      {titulo: ['Vasos y cucuruchos'], en: 'Cups and cones', x: 592, w: 560, y: 440, fila: 516, paso: 97, items: [
+      {titulo: ['Vasos y cucuruchos'], en: 'Cups and cones', x: 592, w: 560, y: 440, fila: 516, paso: 82, items: [
         {id: 'vasito-plastico', en: 'Plastic cup, 1 scoop', nombre: 'Vasito plástico', detalle: '1 bocha', precio: 5000},
         {id: 'vasito', en: 'Cup, 2 scoops', nombre: 'Vasito', detalle: '2 bochas', precio: 7000},
+        {id: 'capelina', en: 'Sundae', nombre: 'Capelina', detalle: '3 bochas, crema y cereza', precio: 9000},
         {id: 'cucurucho-1', en: 'Cone, 1 scoop', nombre: 'Cucurucho', detalle: '1 bocha', precio: 6000},
         {id: 'cucurucho-2', en: 'Cone, 2 scoops', nombre: 'Cucurucho', detalle: '2 bochas', precio: 8000},
         {id: 'sin-tacc-1', en: 'Gluten-free, 1 scoop', nombre: 'Cucurucho sin TACC', detalle: '1 bocha', precio: 6500},
