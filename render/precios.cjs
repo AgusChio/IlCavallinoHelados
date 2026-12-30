@@ -44,6 +44,7 @@ const lista = [
   {x:592, w:560, y:1, titulo:'VASOS Y CUCURUCHOS', items:[
     ['Vasito plástico','1 bocha','5.000',{partes:[{key:'plastico',w:430,scoops:[['frutilla*',0,40,1]]}],sueltos:['frutilla','crema','frutilla2','frutilla2','crema2','frutilla']}],
     ['Vasito','2 bochas','7.000',{partes:[{key:'vasito',w:440,scoops:[['chocolate*',-88,-30,.74],['americana',84,28,.76]]}],sueltos:['choco','crema','choco2','choco2','crema2','choco']}],
+    ['Capelina','3 bochas, crema y cereza','9.000',{partes:[{key:'capelina',w:560,scoops:[['vainilla*',0,-66,.47],['chocolate',-90,6,.46],['frutilla',90,10,.46]],copete:[-4,-170,.36]}],sueltos:['frutilla','crema','cereza','frutilla2','choco2','cereza']}],
     ['Cucurucho','1 bocha','6.000',{partes:[cono(2.4,'vainilla*')],sueltos:['crema','oblea','crema2','crema2','choco2','crema']}],
     ['Cucurucho','2 bochas','8.000',{partes:[cono(1.7,'ddl','frutilla*')],sueltos:['frutilla','oblea','choco2','frutilla2','choco','frutilla']}],
     ['Cucurucho sin TACC','1 bocha','6.500',{partes:[cono(2.4,'pistacho*')],sueltos:['crema','crema2','choco2','crema2','choco','crema'],tacc:1}],
@@ -55,7 +56,7 @@ const lista = [
     ['Espresso','','4.000',{partes:[{key:'espresso'}],sueltos:cafe,vapor:1}],
     ['Latte','','5.000',{partes:[{key:'latte'}],sueltos:cafe,vapor:1}],
     ['Mocca','','5.000',{partes:[{key:'mocca'}],sueltos:['choco','grano','choco2','grano2','choco2','choco']}]]}]
-const pastel = {'promo-kilo-cuarto':'#ffd0da','promo-2kg':'#c9ecdf','promo-2-cuartos':'#ffdcb0',kilo:'#fde3a8',medio:'#cfdcf8',cuarto:'#f9cadb','vasito-plastico':'#c4e8ee',vasito:'#ffd6bd','cucurucho-1':'#dccff5','cucurucho-2':'#c9ecd8','sin-tacc-1':'#fbd0e0','sin-tacc-2':'#ffe3ad',
+const pastel = {'promo-kilo-cuarto':'#ffd0da','promo-2kg':'#c9ecdf','promo-2-cuartos':'#ffdcb0',kilo:'#fde3a8',medio:'#cfdcf8',cuarto:'#f9cadb','vasito-plastico':'#c4e8ee',vasito:'#ffd6bd',capelina:'#c6e3f7','cucurucho-1':'#dccff5','cucurucho-2':'#c9ecd8','sin-tacc-1':'#fbd0e0','sin-tacc-2':'#ffe3ad',
   smoothie:'#c3e6f3',milkshake:'#cdeccf',lagrima:'#fbd0d8',espresso:'#fde0b0',latte:'#cfdcf8',mocca:'#c9ecdf'}
 const items = lista.flatMap((s,si)=>s.items.map((it,j)=>({color:pastel[pantallas[0].columnas.flatMap(c=>c.items)[lista.slice(0,si).reduce((n,q)=>n+q.items.length,0)+j].id],name:it[0],sub:it[1],price:'$ '+it[2],...it[3],s,j,si})))
 const colores = [
@@ -129,7 +130,7 @@ async function load() {
   })
   img.cono = trim(img.conoCaja)
   for(const f of fs.readdirSync('piezas/3d').filter(f=>f!=='hoja.png' && !/^i-|-frente/.test(f) && !bebidas[f.slice(0,-4)])) img[f.slice(0,-4)] = trim(await loadImage('piezas/3d/'+f))
-  for(const n of ['kilo','medio','cuarto','vasito','plastico']) { // The front layer shares the crop of the whole piece.
+  for(const n of ['kilo','medio','cuarto','vasito','plastico','capelina']) { // The front layer shares the crop of the whole piece.
     const [x0,y0,x1,y1] = img[n].box, o = createCanvas(x1-x0,y1-y0)
     o.getContext('2d').drawImage(await loadImage(`piezas/3d/${n}-frente.png`),-x0,-y0)
     img[n+'-frente'] = o
@@ -201,7 +202,7 @@ function acomodar(it) {
   const v = it.partes.filter(p=>p.scoops && p.key!=='cono')
   if(!v.length) return
   for(const p of v) { p.x ??= 0; p.y ??= 0 }
-  const caja = v.map(p=>{ const g = geometry(p), k = g.w/490, alto = Math.min(...p.scoops.map(([,,y,w])=>g.rim+(y+44)*k-w*g.w*.94*.87/.83*.93)); return [g.x-g.w/2,g.x+g.w/2,alto,g.y] })
+  const caja = v.map(p=>{ const g = geometry(p), k = g.w/490, alto = Math.min(...p.scoops.map(([,,y,w])=>g.rim+(y+44)*k-w*g.w*.94*.87/.83*.93)); return [g.x-g.w/2,g.x+g.w/2,p.copete ? alto-g.w*.27 : alto,g.y] })
   const [x0,x1,y0,y1] = [Math.min,Math.max,Math.min,Math.max].map((f,i)=>f(...caja.map(q=>q[i])))
   const dx = CENTRO-(x0+x1)/2, dy = Math.min(MEDIO-(y0+y1)/2,795-y1)
   for(const p of v) { p.x += dx; p.y += dy }
@@ -246,6 +247,10 @@ function part(p,n,t,step,prev,next) {
   c.save() // Below the rim the scoops stay inside the vessel.
   if(out<=0) { c.beginPath(); c.rect(0,-1200,W,g.rim+dy+1200); c.rect(g.x-g.w*.468,g.rim+dy-1,g.w*.936,400); c.clip() }
   bochas(([name,x,y,w])=>[name,g.x+x*k,g.rim+(y+44)*k,w*g.w*.94])
+  if(p.copete) { // Whipped cream and then the cherry, on top of the scoops.
+    const [x,y,w] = p.copete, a = img.copete, b = img.guinda, wa = w*g.w, ha = wa*a.height/a.width, wb = wa*.36, X = g.x+x*k, Y = g.rim+y*k+(out>0 ? 0 : dy)
+    for(const [im,u,ancho,base] of [[a,t-.34,wa,Y],[b,t-.62,wb,Y-ha*.86]]) if(u>0 && out<1) { c.save(); vuelo(X,base,u,out); c.drawImage(im,-ancho/2,-ancho*im.height/im.width,ancho,ancho*im.height/im.width); c.restore() }
+  }
   c.restore()
   c.drawImage(img[p.key+'-frente'],g.x-g.w/2,g.y-g.h+dy,g.w,g.h)
 }
@@ -289,7 +294,7 @@ function badge(t,left) {
   c.restore()
 }
 
-const head = s => s.y ? 440 : 78, rowY = it => it.s.y ? 516+it.j*97 : 152+it.j*84
+const head = s => s.y ? 440 : 78, rowY = it => it.s.y ? 516+it.j*(it.s.items.length>6 ? 82 : 97) : 152+it.j*84
 function texts(active,time,fade) {
   if(clean) return
   c.textBaseline = 'alphabetic'

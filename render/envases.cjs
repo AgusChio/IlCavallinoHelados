@@ -1,9 +1,11 @@
 // Uso: node envases.cjs            renderiza envases.html (three.js) en Chrome y guarda los PNG en piezas/3d
+//      node envases.cjs --solo=capelina,copete   solo esas piezas
 //      node envases.cjs --bebidas  guarda la animación de cada bebida en piezas/bebidas (no se sube al repo)
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path'), os = require('node:os')
 const {spawn} = require('node:child_process')
 const {createCanvas, loadImage} = require('@napi-rs/canvas')
 const chrome = 'C:/Program Files/Google/Chrome/Application/chrome.exe'
+const solo = process.argv.find(a=>a.startsWith('--solo='))?.slice(7)
 const bebidas = process.argv.includes('--bebidas'), out = path.join(__dirname,bebidas ? 'piezas/bebidas' : 'piezas/3d'), ext = bebidas ? '.webp' : '.png'
 fs.mkdirSync(out,{recursive:true})
 
@@ -28,7 +30,7 @@ const server = http.createServer((req,res)=>{
   if(file.endsWith('.html')) body = `<script>for(const e of ['error','unhandledrejection']) addEventListener(e,v=>fetch('/error',{method:'POST',body:String(v.reason?.stack||v.message)}))</script>`+body
   res.end(body)
 }).listen(0,'127.0.0.1',()=>{
-  browser = spawn(chrome,['--headless=new','--hide-scrollbars','--enable-unsafe-swiftshader','--ignore-gpu-blocklist',`--user-data-dir=${path.join(os.tmpdir(),'helados-3d')}`,`http://127.0.0.1:${server.address().port}/envases.html${bebidas ? '?bebidas' : ''}`],{stdio:'ignore'})
+  browser = spawn(chrome,['--headless=new','--hide-scrollbars','--enable-unsafe-swiftshader','--ignore-gpu-blocklist',`--user-data-dir=${path.join(os.tmpdir(),'helados-3d')}`,`http://127.0.0.1:${server.address().port}/envases.html${bebidas ? '?bebidas' : solo ? '?solo='+solo : ''}`],{stdio:'ignore'})
 })
 
 async function sheet() {

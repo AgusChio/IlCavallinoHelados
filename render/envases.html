@@ -195,6 +195,9 @@ const list = {
   cuarto:[tub(.92,1.12,1.18,{size:.64,y:.52}),480,9,1],
   vasito:[tub(.72,1.04,1.3,{size:.52,y:.47}),500,9,1],
   plastico:[ribbed,520,9,1],
+  capelina:[front=>group(tub(.6,.96,.92,{size:.66,y:.52})(front), // Wide brim, like an upturned hat.
+    lathe([[.96,.88],[1.1,.92],[1.24,1.0],[1.3,1.06],[1.29,1.09],[1.25,1.07],[1.1,.98],[.95,.93]],mat('#f6efe2',{roughness:.3,clearcoat:.5}),front)),480,9,1],
+  copete:[()=>cream(.85,1.0),480,9], guinda:[()=>at(cherry(),0,.27),900,9],
   'i-choco':[()=>at(block(2),0,0,0,1,.4,.35),700,0], 'i-choco2':[()=>at(block(1),0,0,0,.6,-.7,-.3),800,0],
   'i-grano':[()=>at(bean(),0,0,0,-.25,.35,.6),850,0], 'i-grano2':[()=>at(bean(),0,0,0,.5,-.5,-.7),850,0],
   'i-frutilla':[()=>at(berry(),0,0,0,.35,.2,-.35),850,0], 'i-frutilla2':[()=>at(berry(),0,0,0,.5,.9,.6),850,0],
@@ -323,6 +326,7 @@ const recetas = {
 
 const sun = new T.DirectionalLight('#ffd9a0',2.6), key = new T.DirectionalLight('#fff3e2',1.2)
 sun.position.set(6,3.5,1.5); key.position.set(-4,5,7)
+const solo = new URLSearchParams(location.search).get('solo')?.split(',')
 if(location.search==='?bebidas') {
   const cfg = await (await fetch('/bebidas.json')).json(), VW = 760, VH = 1080, chico = document.createElement('canvas')
   chico.width = VW; chico.height = VH
@@ -340,7 +344,7 @@ if(location.search==='?bebidas') {
       await fetch(`/guardar/${name}-${String(n).padStart(2,'0')}`,{method:'POST',body:await new Promise(ok=>chico.toBlob(ok,'image/webp',.95))})
     }
   }
-} else for(const [name,[build,k,tilt,split]] of Object.entries(list)) for(const front of split ? [false,true] : [false]) {
+} else for(const [name,[build,k,tilt,split]] of Object.entries(list)) if(!solo || solo.includes(name)) for(const front of split ? [false,true] : [false]) {
   const sc = new T.Scene(), h = S/2/k, cam = new T.OrthographicCamera(-h,h,h,-h,.1,60), a = tilt*PI/180
   sc.environment = env; sc.environmentIntensity = .8
   sc.add(sun,key)
