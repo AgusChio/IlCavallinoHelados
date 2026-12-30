@@ -43,7 +43,7 @@ video, #foto { position: absolute; left: 0; top: 0; width: 100%; height: 100%; o
 .rebaja .oferta { display: block; }
 .agotado .oferta { display: none; }
 .puntos { flex: 1; height: 3px; margin: 20px 14px 0 22px; opacity: .5; background: radial-gradient(circle at 1.5px 1.5px, #a8653c 1.4px, transparent 1.6px) right top / 11px 3px repeat-x; }
-.rebaja .puntos { margin-left: 3px; margin-right: 3px; }
+.rebaja .puntos { margin-left: 1px; margin-right: 1px; }
 .precio { font-weight: 600; font-size: 36px; line-height: 40px; white-space: nowrap; }
 .sabores .nombre { font-size: 46px; line-height: 50px; }
 .aviso { display: none; font-weight: 600; letter-spacing: 1.5px; color: #a63d12; }
@@ -66,11 +66,11 @@ video, #foto { position: absolute; left: 0; top: 0; width: 100%; height: 100%; o
   <div id="foco"></div>
 </div>
 <script src="config.js?8"></script>
-<script src="catalogo.js?14"></script>
+<script src="catalogo.js?15"></script>
 <script>
 // Plain ES5 on purpose: TV browsers are often several years old.
 (function () {
-  var EDICION = 14 // Raise it on every release: open screens reload by themselves.
+  var EDICION = 15 // Raise it on every release: open screens reload by themselves.
   var C = window.CATALOGO, tele = document.getElementById('tele'), video = document.getElementById('video')
   var foto = document.getElementById('foto')
   // /precios, /sabores1 and /sabores2 repeat one screen, with its own video; the root goes through all of them.
