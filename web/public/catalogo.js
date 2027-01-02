@@ -3,8 +3,9 @@
 (function (root) {
   var CABALLO = 3.5
   // `en` is the English name shown below; it is left out when the word is the same.
-  function sabores(titulo, en, x, w, nombres) {
-    return {titulo: titulo, en: en, x: x, w: w, y: 140, fila: 251, paso: 95, items: nombres.map(function (n) { var p = n.split('|'); return {nombre: p[0], en: p[1]} })}
+  // Each name is 'Spanish|English|nuevo'; the last two are optional.
+  function sabores(titulo, en, x, w, nombres, paso, fila, y) {
+    return {titulo: titulo, en: en, x: x, w: w, y: y || 140, fila: fila || 230, paso: paso, items: nombres.map(function (n) { var p = n.split('|'); return {nombre: p[0], en: p[1], nuevo: p[2] === 'nuevo'} })}
   }
   var pantallas = [
     {id: 'precios', url: 'precios', tipo: 'precios', nombre: 'Precios', paso: 2.6, columnas: [
@@ -32,11 +33,12 @@
         {id: 'latte', nombre: 'Latte', precio: 5000},
         {id: 'mocca', en: 'Mocha', nombre: 'Mocca', precio: 5000}]}]},
     {id: 'cremas', url: 'sabores1', tipo: 'sabores', nombre: 'Cremas y frutales', paso: 2.3, columnas: [
-      sabores(['Cremas', 'y mousses'], 'Creams and mousses', 90, 500, ['Americana|Sweet cream', 'Vainilla|Vanilla', 'Crema rusa|Russian cream', 'Cielo|Blue sky cream', 'Coco|Coconut', 'Higo a la crema|Fig and cream', 'Frutilla a la crema|Strawberry and cream', 'Mousse de durazno|Peach mousse', 'Mousse de limón|Lemon mousse']),
-      sabores(['Frutales'], 'Fruit flavors', 680, 440, ['Frutilla|Strawberry', 'Frutos del bosque|Mixed berries', 'Cereza|Cherry', 'Sandía|Watermelon', 'Mango', 'Naranja|Orange', 'Pomelo|Grapefruit', 'Ananá|Pineapple', 'Limón|Lemon'])]},
+      sabores(['Cremas', 'y mousses'], 'Creams and mousses', 90, 500, ['Cavallino|House special|nuevo', 'Sambayón|Zabaglione|nuevo', 'Americana|Sweet cream', 'Vainilla|Vanilla', 'Crema rusa|Russian cream', 'Cielo|Blue sky cream', 'Coco|Coconut', 'Higo a la crema|Fig and cream', 'Frutilla a la crema|Strawberry and cream', 'Mousse de durazno|Peach mousse', 'Mousse de limón|Lemon mousse'], 76),
+      sabores(['Frutales'], 'Fruit flavors', 680, 440, ['Frutilla|Strawberry', 'Frutos del bosque|Mixed berries', 'Cereza|Cherry', 'Sandía|Watermelon', 'Mango', 'Naranja|Orange', 'Pomelo|Grapefruit', 'Ananá|Pineapple', 'Limón|Lemon'], 95)]},
     {id: 'chocolates', url: 'sabores2', tipo: 'sabores', nombre: 'Chocolates y dulce de leche', paso: 2.3, columnas: [
-      sabores(['Chocolates', 'y granizados'], 'Chocolates and chocolate chip', 64, 430, ['Chocolate', 'Chocolate italiano|Italian chocolate', 'Chocolate suizo|Swiss chocolate', 'Chocolate blanco|White chocolate', 'Gianduia|Chocolate hazelnut', 'Tiramisú', 'Oreo|Cookies and cream', 'Granizado|Chocolate chip', 'Menta granizada|Mint chocolate chip']),
-      sabores(['Dulce de leche', 'y frutos secos'], 'Milk caramel and nuts', 590, 610, ['Dulce de leche|Milk caramel', 'Dulce de leche granizado|Milk caramel chocolate chip', 'Dulce de leche con nuez|Milk caramel with walnuts', 'Flan con dulce de leche|Custard with milk caramel', 'Banana con dulce de leche|Banana with milk caramel', 'Tramontana|Caramel swirl and chocolate crunch', 'Almendrado|Almond', 'Pistacho|Pistachio', 'Cayote con nuez|Squash jam with walnuts'])]}]
+      sabores(['Chocolates', 'y granizados'], 'Chocolates and chocolate chip', 64, 430, ['Chocolate', 'Chocolate italiano|Italian chocolate', 'Chocolate suizo|Swiss chocolate', 'Chocolate blanco|White chocolate', 'Gianduia|Chocolate hazelnut', 'Tiramisú', 'Oreo|Cookies and cream', 'Granizado|Chocolate chip', 'Menta granizada|Mint chocolate chip'], 66),
+      sabores(['Especiales'], 'Wine ice creams', 64, 430, ['Malbec|Malbec red wine|nuevo', 'Torrontés|Torrontés white wine|nuevo'], 66, 948, 860),
+      sabores(['Dulce de leche', 'y frutos secos'], 'Milk caramel and nuts', 590, 610, ['Dulce de leche|Milk caramel', 'Dulce de leche granizado|Milk caramel chocolate chip', 'Dulce de leche con nuez|Milk caramel with walnuts', 'Dulce de leche con crocante|Milk caramel with praline|nuevo', 'Flan con dulce de leche|Custard with milk caramel', 'Banana con dulce de leche|Banana with milk caramel', 'Tramontana|Caramel swirl and chocolate crunch', 'Almendrado|Almond', 'Pistacho|Pistachio', 'Cayote con nuez|Squash jam with walnuts'], 84)]}]
 
   var items = [], t = 0
   pantallas.forEach(function (p, pi) {

@@ -65,8 +65,21 @@ const colores = [
   ['#ffd3c2','#f7c9d9','#cfe8d5','#f9bccb','#fbe0a6','#cfdcf6','#c6e3f7','#ffd0b8','#ffd3e2','#cdeae6','#fde3b0','#d9d2f4','#c5e8dc','#dccff5','#bfe3ee','#f8c9cf','#fbd5e5','#c9def7']]
 const color = Object.fromEntries(DATA.flatMap(g=>g.flavors).map(q=>[q.i,q.c]))
 const liquido = {smoothie:'#ff9a2e',milkshake:'#f6a3b0',lagrima:'#c48a4e',espresso:'#6b3516',latte:'#d9a566',mocca:'#6b3516'} // Splash of each drink.
-const sabores = [[2,3],[0,1]].map((g,p)=>g.flatMap(k=>DATA[k].flavors).map((q,i)=>({...q,color:colores[p][i]})))
-sabores.forEach((l,p)=>pantallas[p+1].columnas.flatMap(c=>c.items).forEach((it,i)=>{ if(it.nombre!==l[i].name) throw new Error(`${it.nombre}: no coincide con ${l[i].name}`) }))
+// New flavours have no photos: they are another scoop, dyed. `acc` are the pieces around it.
+const nuevos = {
+  'Cavallino':{i:36,base:18,tinte:'#fff0d2',c:'#fbe9c6',acc:['wafer','cream'],color:'#c9e4f5'},
+  'Sambayón':{i:37,base:18,tinte:'#ffdc86',c:'#f7d27a',acc:['cream'],color:'#d9cdf5'},
+  'Dulce de leche con crocante':{i:38,base:15,tinte:'#dd9a55',c:'#c98645',acc:['nuevo-crocante','dulce'],color:'#ffd3c2'},
+  'Malbec':{i:39,base:18,tinte:'#96264e',c:'#7d1c40',acc:['nuevo-uva'],color:'#cfe8d5'},
+  'Torrontés':{i:40,base:18,tinte:'#f8f4d0',c:'#f3eec4',acc:['nuevo-uvablanca'],color:'#e3d3f3'},
+}
+const tenidos = Object.fromEntries(Object.values(nuevos).map(q=>[q.i,q]))
+const conocidos = Object.fromEntries([[2,3],[0,1]].flatMap((g,p)=>g.flatMap(k=>DATA[k].flavors).map((q,i)=>[q.name,{...q,color:colores[p][i]}])))
+const sabores = [1,2].map(p=>pantallas[p].columnas.flatMap(c=>c.items).map(it=>{
+  const q = conocidos[it.nombre] || nuevos[it.nombre]
+  if(!q) throw new Error(`${it.nombre}: falta su helado`)
+  return {...q,name:it.nombre}
+}))
 // Edge of the coloured side and centre of the product on each screen.
 const escena = l => l===items ? {borde:1240,x:CENTRO,y:430,izq:.72,der:.76} : l===sabores[0] ? {borde:1205,x:1560,y:430,izq:.93} : {borde:1276,x:1590,y:430,izq:.8}
 const CENTRO = 1580, MEDIO = 480 // Middle of the coloured side, and height at which products are centred, above the logo.
@@ -85,7 +98,8 @@ async function toma(i,k) { // Scoop i, turned to frame k of 49.
   const id = [i,k].map(v=>String(v).padStart(2,'0')).join('_')
   if(turnos.has(id)) return turnos.get(id)
   if(turnos.size>60) turnos.delete(turnos.keys().next().value)
-  const im = await loadImage(`${PA}/turn/${id}.webp`)
+  const q = tenidos[i], foto = await loadImage(`${PA}/turn/${q ? [q.base,k].map(v=>String(v).padStart(2,'0')).join('_') : id}.webp`)
+  const im = !q ? foto : lienzo(720,720,g=>{ g.drawImage(foto,0,0); g.globalCompositeOperation = 'multiply'; g.fillStyle = q.tinte; g.fillRect(0,0,720,720); g.globalCompositeOperation = 'destination-in'; g.drawImage(foto,0,0) })
   turnos.set(id,im)
   return im
 }
@@ -120,6 +134,10 @@ async function load() {
     const n = f.slice(2,-4), im = img[n] = await loadImage(`${PA}/${f}`)
     img[n+'~'] = lienzo(520,520,g=>{ g.filter = 'blur(9px)'; g.drawImage(im,40,40) })
   }
+  for(const n of ['nuevo-uva','nuevo-uvablanca','nuevo-crocante']) {
+    const im = await loadImage(`piezas/3d/${n}.png`), o = img[n] = lienzo(440,440,g=>{ g.imageSmoothingQuality = 'high'; g.drawImage(im,0,0,440,440) })
+    img[n+'~'] = lienzo(520,520,g=>{ g.filter = 'blur(9px)'; g.drawImage(o,40,40) })
+  }
   for(const it of items) it.acc = it.sueltos.map(n=>ingredientes[n])
   const cono = await loadImage(PA+'/cone.png')
   img.conoCaja = lienzo(900,900,g=>{ // Brighter, with the inside and the shadow under the scoop.
@@ -130,7 +148,7 @@ async function load() {
     g.fillStyle = q; g.fillRect(0,0,900,900)
   })
   img.cono = trim(img.conoCaja)
-  for(const f of fs.readdirSync('piezas/3d').filter(f=>f!=='hoja.png' && !/^i-|-frente/.test(f) && !bebidas[f.slice(0,-4)] && !f.startsWith('salsa-'))) img[f.slice(0,-4)] = trim(await loadImage('piezas/3d/'+f))
+  for(const f of fs.readdirSync('piezas/3d').filter(f=>f!=='hoja.png' && !/^i-|-frente/.test(f) && !bebidas[f.slice(0,-4)] && !/^(salsa|nuevo)-/.test(f))) img[f.slice(0,-4)] = trim(await loadImage('piezas/3d/'+f))
   for(const n of ['kilo','medio','cuarto','vasito','plastico','capelina']) { // The front layer shares the crop of the whole piece.
     const [x0,y0,x1,y1] = img[n].box, o = createCanvas(x1-x0,y1-y0)
     o.getContext('2d').drawImage(await loadImage(`piezas/3d/${n}-frente.png`),-x0,-y0)

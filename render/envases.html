@@ -214,6 +214,18 @@ const salsa = q => { // Chocolate sauce running down a scoop of radius 1.
   return at(group(o),0,0,0,.22) }
 const confite = (c,...giro) => () => { const o = new T.Mesh(new T.SphereGeometry(.3,48,32),mat(c,{roughness:.16,clearcoat:1})); o.scale.set(1,.56,1); return at(group(o),0,0,0,...giro) }
 
+const uvas = (color,brillo) => () => { // Bunch of grapes.
+  const a = [], m = mat(color,{roughness:.22,clearcoat:.7,sheen:.6,sheenColor:new T.Color(brillo)}), g = new T.SphereGeometry(.17,32,24)
+  ;[5,5,4,3,2,1].forEach((n,j)=>{ const R = [.2,.34,.29,.22,.13,0][j]; for(let i=0;i<n+(j<3 ? 3 : 1);i++) { const q = (i+j*.5)/(n+(j<3 ? 3 : 1))*tau; a.push(at(new T.Mesh(g,m),Math.sin(q)*R*1.1,.34-j*.19+.03*Math.sin(i*5+j),Math.cos(q)*R)) } })
+  a.push(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([[0,.4,0],[.02,.62,0],[.12,.8,0]].map(p=>new T.Vector3(...p))),20,.03,10),mat('#6b5a2a')))
+  const h = leaf(); h.material = mat('#5f9a35',{roughness:.5}); h.scale.setScalar(.5); a.push(at(h,-.26,.58,.1,-.3,0,1.1))
+  return at(group(a),0,-.05,0,.15,0,-.2) }
+const crocante = () => { // Caramel praline with almonds.
+  const s = new T.Shape(); [[-.5,-.2],[-.3,.34],[.08,.42],[.5,.22],[.42,-.24],[.02,-.42]].forEach((p,i)=>i ? s.lineTo(...p) : s.moveTo(...p)); s.closePath()
+  const a = [new T.Mesh(new T.ExtrudeGeometry(s,{depth:.1,bevelSize:.05,bevelThickness:.05,bevelSegments:4}),mat('#c46a1c',{roughness:.1,clearcoat:1}))]
+  for(const [x,y,z,q] of [[-.24,.08,.16,.4],[.1,.2,.16,-.6],[.24,-.06,.16,1],[-.04,-.16,.16,.1],[-.34,-.12,.15,1.3],[.34,.14,.15,.3]]) { const o = new T.Mesh(new T.SphereGeometry(.12,24,16),mat('#e9c78e',{roughness:.5})); o.scale.set(1,.62,.5); a.push(at(o,x,y,z,0,0,q)) }
+  return at(group(a),0,0,0,-.35,.4,.2) }
+
 // name: [builder(front), pixels per unit, camera tilt, has a separate front layer]
 const list = {
   kilo:[tub(1.28,1.55,1.95,{size:.6,y:.52}),340,9,1],
@@ -221,6 +233,7 @@ const list = {
   cuarto:[tub(.92,1.12,1.18,{size:.64,y:.52}),480,9,1],
   vasito:[tub(.72,1.04,1.3,{size:.52,y:.47}),500,9,1],
   plastico:[ribbed,520,9,1],
+  'nuevo-uva':[uvas('#4a1638','#c987b0'),820,0], 'nuevo-uvablanca':[uvas('#b9c65a','#f4f7c0'),820,0], 'nuevo-crocante':[crocante,980,0],
   capelina:[canasta,480,9,1], abanico:[abanico,900,0],
   ...Object.fromEntries([...Array(10)].map((_,i)=>['salsa-'+i,[()=>salsa((i+1)/10),540,0]])),
   'confite-0':[confite('#d3221c',.5,0,.35),1500,0], 'confite-1':[confite('#f5b41c',.9,0,-.4),1500,0], 'confite-2':[confite('#3a9d3f',.35,0,.7),1500,0], 'confite-3':[confite('#ee7318',1.1,0,.2),1500,0],
